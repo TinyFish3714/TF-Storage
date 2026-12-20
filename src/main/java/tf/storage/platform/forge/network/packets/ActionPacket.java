@@ -47,6 +47,13 @@ public class ActionPacket {
     public static ActionPacket forChest(int action, int elementId, BlockPos pos) {
         return new ActionPacket(GuiActions.GuiType.CHEST, action, elementId, pos);
     }
+
+    /**
+     * Create an action packet for Junk Storage Unit.
+     */
+    public static ActionPacket forJunk(int action, int elementId, BlockPos pos) {
+        return new ActionPacket(GuiActions.GuiType.JUNK, action, elementId, pos);
+    }
     
     public void encode(FriendlyByteBuf buf) {
         buf.writeInt(guiType);
@@ -79,10 +86,17 @@ public class ActionPacket {
                     if (level.isLoaded(pos)) {
                         BlockEntity be = level.getBlockEntity(pos);
                         if (be instanceof TFChestBlockEntity chest) {
-                            chest.performGuiAction(player, action, elementId);
-                            if (player.containerMenu instanceof tf.storage.platform.forge.menu.ChestMenu menu) {
-                                menu.broadcastChanges();
+                            // 必须校验：玩家当前确实开着这个箱子的界面、且仍在可交互距离内。
+                            // 否则恶意客户端可以对任意已加载的 TF 箱子伪造 MOVE_ITEMS，
+                            // 隔空把箱子里的物品搬进自己背包。
+                            if (!(player.containerMenu instanceof tf.storage.platform.forge.menu.ChestMenu menu)
+                                    || menu.getBlockEntity() != chest
+                                    || !chest.isUseableByPlayer(player)) {
+                                return;
                             }
+                            chest.performGuiAction(player, action, elementId);
+                            menu.markAllSlotsDirty();
+                            menu.broadcastChanges();
                         }
                     }
                 }
@@ -94,6 +108,20 @@ public class ActionPacket {
                         int slotIndex = bagMenu.getBagMenuSlotIndex();
                         if (slotIndex >= 0) {
                             ModNetworking.sendToPlayer(new SyncSlotPacket(bagMenu.containerId, slotIndex, bagMenu.getContainerItem()), player);
+                        }
+                    }
+                }
+                case GuiActions.GuiType.JUNK -> {
+                    if (level.isLoaded(pos)) {
+                        BlockEntity be = level.getBlockEntity(pos);
+                        if (be instanceof tf.storage.platform.forge.block.JunkStorageBlockEntity junk) {
+                            if (!(player.containerMenu instanceof tf.storage.platform.forge.menu.JunkStorageMenu menu)
+                                    || menu.getBlockEntity() != junk
+                                    || !junk.isUseableByPlayer(player)) {
+                                return;
+                            }
+                            junk.performGuiAction(player, action, elementId);
+                            menu.broadcastChanges();
                         }
                     }
                 }

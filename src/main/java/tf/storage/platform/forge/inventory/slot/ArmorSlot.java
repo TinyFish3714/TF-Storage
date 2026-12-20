@@ -13,7 +13,7 @@ import net.minecraftforge.items.IItemHandler;
 /**
  * A slot specifically for armor items.
  */
-public class ArmorSlot extends GenericSlot {
+public class ArmorSlot extends GenericSlot implements ISortingExcluded {
     
     private static final ResourceLocation[] ARMOR_SLOT_TEXTURES = new ResourceLocation[] {
         InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS,

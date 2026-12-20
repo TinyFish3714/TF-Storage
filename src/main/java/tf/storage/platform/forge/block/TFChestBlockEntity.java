@@ -14,8 +14,8 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
@@ -25,6 +25,8 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 import tf.storage.platform.forge.inventory.handler.ItemHandler;
 import tf.storage.platform.forge.ModRegistry;
+import tf.storage.platform.forge.item.TFBagItem;
+import tf.storage.platform.forge.item.TFUnitItem;
 import tf.storage.platform.forge.network.GuiActions;
 
 /**
@@ -91,7 +93,42 @@ public class TFChestBlockEntity extends BlockEntity implements Nameable, MenuPro
     }
 
     private void initItemHandler() {
-        this.itemHandler = new ItemHandler(ItemStack.EMPTY, this.tier.getInvSize(), 64, true, "Items") {
+        this.itemHandler = new ItemHandler(ItemStack.EMPTY, this.tier.getInvSize(), 64, true, "Items", null, true) {
+            // 方块实体的 handler 没有 player 参数可用来判断端；以所在世界为准。
+            // level 尚未绑定时先当客户端处理（不读外置存档），setLevel/load 后再读。
+            @Override
+            protected boolean isRemoteSide() {
+                return level == null || level.isClientSide;
+            }
+
+            @Override
+            public boolean isItemValidForSlot(int slot, @Nonnull ItemStack stack) {
+                // 与 TF 包一致：卡 / 包只能放专用卡槽，内容区不接收它们
+                if (!stack.isEmpty() && (stack.getItem() instanceof TFUnitItem || stack.getItem() instanceof TFBagItem)) {
+                    return false;
+                }
+                return super.isItemValidForSlot(slot, stack);
+            }
+
+            @Override
+            protected void writeToContainerItemStack() {
+                // 第三方整理模组可能绕过 Slot#set 直接 setStackInSlot；在写进
+                // 卡对应的存档之前，把误入内容区的卡 / 包清出来掉在箱子位置。
+                if (level != null && !level.isClientSide) {
+                    for (int i = 0; i < items.size(); i++) {
+                        ItemStack stack = items.get(i);
+                        if (!stack.isEmpty()
+                                && (stack.getItem() instanceof TFUnitItem || stack.getItem() instanceof TFBagItem)) {
+                            items.set(i, ItemStack.EMPTY);
+                            tf.storage.core.util.EntityHelper.dropItemStacksInWorld(
+                                    level, worldPosition, stack.copy(), true);
+                            setChanged();
+                        }
+                    }
+                }
+                super.writeToContainerItemStack();
+            }
+
             @Override
             public void onContentsChanged(int slot) {
                 super.onContentsChanged(slot);
@@ -101,8 +138,20 @@ public class TFChestBlockEntity extends BlockEntity implements Nameable, MenuPro
                 }
             }
         };
+        if (this.itemHandlerLazy != null) {
+            this.itemHandlerLazy.invalidate();
+        }
         this.itemHandlerLazy = LazyOptional.of(() -> itemHandler);
         updateItemHandler();
+    }
+
+    @Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        // 服务端拿到世界后，按当前选中的卡把（外置存储的）内容读进 handler。
+        if (level != null && !level.isClientSide && this.itemHandler != null) {
+            updateItemHandler();
+        }
     }
     
     public TFChestBlock.Tier getTier() {

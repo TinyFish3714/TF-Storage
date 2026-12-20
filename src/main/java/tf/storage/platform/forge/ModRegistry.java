@@ -19,10 +19,13 @@ import tf.storage.platform.forge.crafting.PreserveNbtRecipeSerializer;
 import tf.storage.platform.forge.item.TFUnitItem;
 import tf.storage.platform.forge.item.TFBagItem;
 import tf.storage.platform.forge.item.CoreItem;
+import tf.storage.platform.forge.block.JunkStorageBlock;
+import tf.storage.platform.forge.block.JunkStorageBlockEntity;
 import tf.storage.platform.forge.block.TFChestBlock;
 import tf.storage.platform.forge.block.TFChestBlockEntity;
 import tf.storage.platform.forge.menu.BagMenu;
 import tf.storage.platform.forge.menu.ChestMenu;
+import tf.storage.platform.forge.menu.JunkStorageMenu;
 
 /**
  * ModRegistry - 统一的注册管理器
@@ -75,6 +78,8 @@ public class ModRegistry {
         () -> new TFChestBlock(TFChestBlock.Tier.TIER_2));
     public static final RegistryObject<Block> TF_CHEST_3 = BLOCKS.register("tf_chest_3",
         () -> new TFChestBlock(TFChestBlock.Tier.TIER_3));
+    public static final RegistryObject<Block> JUNK_STORAGE_UNIT = BLOCKS.register("junk_storage_unit",
+        JunkStorageBlock::new);
     
     // TF箱子方块物品
     public static final RegistryObject<Item> TF_CHEST_0_ITEM = ITEMS.register("tf_chest_0",
@@ -85,12 +90,16 @@ public class ModRegistry {
         () -> new net.minecraft.world.item.BlockItem(TF_CHEST_2.get(), new Item.Properties()));
     public static final RegistryObject<Item> TF_CHEST_3_ITEM = ITEMS.register("tf_chest_3",
         () -> new net.minecraft.world.item.BlockItem(TF_CHEST_3.get(), new Item.Properties()));
+    public static final RegistryObject<Item> JUNK_STORAGE_UNIT_ITEM = ITEMS.register("junk_storage_unit",
+        () -> new net.minecraft.world.item.BlockItem(JUNK_STORAGE_UNIT.get(), new Item.Properties()));
     
     // ==================== Block Entities ====================
     
     public static final RegistryObject<BlockEntityType<TFChestBlockEntity>> TF_CHEST_BE = BLOCK_ENTITIES.register("tf_chest",
         () -> BlockEntityType.Builder.of(TFChestBlockEntity::new, 
             TF_CHEST_0.get(), TF_CHEST_1.get(), TF_CHEST_2.get(), TF_CHEST_3.get()).build(null));
+    public static final RegistryObject<BlockEntityType<JunkStorageBlockEntity>> JUNK_STORAGE_BE = BLOCK_ENTITIES.register("junk_storage_unit",
+        () -> BlockEntityType.Builder.of(JunkStorageBlockEntity::new, JUNK_STORAGE_UNIT.get()).build(null));
     
     // ==================== Menus ====================
     
@@ -99,6 +108,9 @@ public class ModRegistry {
 
     public static final RegistryObject<MenuType<BagMenu>> TF_BAG_MENU = MENUS.register("tf_bag",
         () -> IForgeMenuType.create(BagMenu::new));
+
+    public static final RegistryObject<MenuType<JunkStorageMenu>> JUNK_STORAGE_MENU = MENUS.register("junk_storage_unit",
+        () -> IForgeMenuType.create(JunkStorageMenu::new));
 
     // ==================== Recipes ====================
 
@@ -125,6 +137,7 @@ public class ModRegistry {
                 output.accept(TF_CHEST_1_ITEM.get());
                 output.accept(TF_CHEST_2_ITEM.get());
                 output.accept(TF_CHEST_3_ITEM.get());
+                output.accept(JUNK_STORAGE_UNIT_ITEM.get());
                 // 核心材料
                 output.accept(SYCORE.get());
                 output.accept(EDCORE.get());

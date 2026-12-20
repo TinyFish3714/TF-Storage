@@ -176,9 +176,8 @@ public class BagScreen extends AbstractContainerScreen<BagMenu> implements Butto
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         this.leftPos = (this.width - this.imageWidth) / 2;
         this.renderBackground(guiGraphics);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        renderSuperWithoutVanillaCounts(guiGraphics, mouseX, mouseY, partialTick);
         this.drawCustomPotionEffects(guiGraphics);
-        renderLargeStackOverlays(guiGraphics);
         if (needsPositionUpdate()) updatePositions();
         this.renderTooltip(guiGraphics, mouseX, mouseY);
         renderButtonTooltips(guiGraphics, mouseX, mouseY);
@@ -218,18 +217,18 @@ public class BagScreen extends AbstractContainerScreen<BagMenu> implements Butto
         if (this.minecraft.player != null && memoryCardInv != null && !memoryCardInv.isAccessibleBy(this.minecraft.player)) {
             int slots = memoryCardInv.getSlots();
             for (int i = 0; i < slots; i++) {
-                guiGraphics.blit(WIDGETS, this.firstMemoryCardSlotX - 1 + i * 18, this.firstMemoryCardSlotY - 1, 46, 0, 18, 18, WIDGETS_SIZE, WIDGETS_SIZE);
+                guiGraphics.blit(WIDGETS, this.firstMemoryCardSlotX - 1 + i * 18, this.firstMemoryCardSlotY, 46, 0, 18, 18, WIDGETS_SIZE, WIDGETS_SIZE);
             }
         }
         int index = this.menu.getSelectedMemoryCardIndex();
         if (index >= 0) {
             guiGraphics.blit(WIDGETS, this.firstMemoryCardSlotX - 1 + index * 18, this.firstMemoryCardSlotY, 46, 18, 18, 18, WIDGETS_SIZE, WIDGETS_SIZE);
-            guiGraphics.blit(WIDGETS, this.firstMemoryCardSlotX + 4 + index * 18, this.firstMemoryCardSlotY + 20, 56, 48, 8, 8, WIDGETS_SIZE, WIDGETS_SIZE);
+            guiGraphics.blit(WIDGETS, this.firstMemoryCardSlotX + 5 + index * 18, this.firstMemoryCardSlotY + 21, 112, 0, 6, 6, WIDGETS_SIZE, WIDGETS_SIZE);
         }
         for (int i = 0; i < 4; i++) {
             if (this.menu.getMemoryCardStack(i).isEmpty()) {
-                guiGraphics.blit(WIDGETS, this.firstMemoryCardSlotX - 1 + i * 18, this.firstMemoryCardSlotY - 1, 46, 0, 18, 18, WIDGETS_SIZE, WIDGETS_SIZE);
-                guiGraphics.blit(WIDGETS, this.firstMemoryCardSlotX + 1 + i * 18, this.firstMemoryCardSlotY + 1, 32, 48, 16, 16, WIDGETS_SIZE, WIDGETS_SIZE);
+                guiGraphics.blit(WIDGETS, this.firstMemoryCardSlotX - 1 + i * 18, this.firstMemoryCardSlotY, 46, 0, 18, 18, WIDGETS_SIZE, WIDGETS_SIZE);
+                guiGraphics.blit(WIDGETS, this.firstMemoryCardSlotX + 1 + i * 18, this.firstMemoryCardSlotY + 2, 32, 48, 16, 16, WIDGETS_SIZE, WIDGETS_SIZE);
             }
         }
         ItemStack modularStack = this.menu.getContainerItem();
@@ -266,35 +265,43 @@ public class BagScreen extends AbstractContainerScreen<BagMenu> implements Butto
         this.bagButtons.clear();
         int numMemoryCards = 4;
         for (int i = 0; i < numMemoryCards; i++) {
-            this.bagButtons.add(new IconButton(BTN_ID_FIRST_SELECT_MEMORY_CARD + i, this.firstMemoryCardSlotX + 5 + i * 18, this.firstMemoryCardSlotY + 21, 6, 6, 14, 21, WIDGETS, 6, 0));
+            final int cardIdx = i;
+            this.bagButtons.add(new IconButton(BTN_ID_FIRST_SELECT_MEMORY_CARD + i, this.firstMemoryCardSlotX + 5 + i * 18, this.firstMemoryCardSlotY + 21, 6, 6, 96, 0, WIDGETS, 4, 0) {
+                @Override
+                protected void renderWidget(GuiGraphics gg, int mx, int my, float pt) {
+                    if (!this.visible) return;
+                    boolean hovered = mx >= this.getX() && my >= this.getY() && mx < this.getX() + this.width && my < this.getY() + this.height;
+                    boolean sel = BagScreen.this.menu.getSelectedMemoryCardIndex() == cardIdx;
+                    int u = (sel ? 104 : 96) + (hovered ? 4 : 0);
+                    gg.blit(this.texture, this.getX() + 1, this.getY() + 1, u, 0, 4, 4, WIDGETS_SIZE, WIDGETS_SIZE);
+                }
+            });
         }
         int x = this.leftPos + this.menu.getSlot(0).x + 2;
         int y = this.topPos + this.menu.getSlot(0).y + 55;
-        this.bagButtons.add(new HoverButton(BTN_ID_FIRST_MOVE_ITEMS + 0, x - 2, y + 1, 7, 7, 0, 56, WIDGETS, 7, 0, "tfstorage.gui.label.moveallitemsexcepthotbar", "tfstorage.gui.label.holdshifttoincludehotbar"));
-        this.bagButtons.add(new HoverButton(BTN_ID_FIRST_MOVE_ITEMS + 1, x + 14, y + 1, 7, 7, 0, 14, WIDGETS, 7, 0, "tfstorage.gui.label.movematchingitemsexcepthotbar", "tfstorage.gui.label.holdshifttoincludehotbar"));
-        int[] xOff = new int[] { 31, 117, 134, 151 };
-        int[] quickButtonUVs = new int[] { 14, 0, 14, 7, 0, 21, 14, 14 };
+        this.bagButtons.add(new HoverButton(BTN_ID_FIRST_MOVE_ITEMS + 0, x - 3, y, 9, 9, 96, 16, WIDGETS, 9, 0, "tfstorage.gui.label.moveallitemsexcepthotbar", "tfstorage.gui.label.holdshifttoincludehotbar"));
+        this.bagButtons.add(new HoverButton(BTN_ID_FIRST_MOVE_ITEMS + 1, x + 13, y, 9, 9, 96, 25, WIDGETS, 9, 0, "tfstorage.gui.label.movematchingitemsexcepthotbar", "tfstorage.gui.label.holdshifttoincludehotbar"));
+        int[] xOff = new int[] { 30, 116, 133, 150 };
+        int[] quickButtonVs = new int[] { 34, 43, 52, 61 };
         for (int i = 2; i < 6; i++) {
-            int u = quickButtonUVs[(i - 2) * 2];
-            int v = quickButtonUVs[(i - 2) * 2 + 1];
-            this.bagButtons.add(new HoverButton(BTN_ID_FIRST_MOVE_ITEMS + i, x + xOff[i - 2], y + 1, 7, 7, u, v, WIDGETS, 7, 0, BUTTON_STRINGS[i]));
+            this.bagButtons.add(new HoverButton(BTN_ID_FIRST_MOVE_ITEMS + i, x + xOff[i - 2], y, 9, 9, 96, quickButtonVs[i - 2], WIDGETS, 9, 0, BUTTON_STRINGS[i]));
         }
-        y = this.topPos + this.menu.getSlot(0).y - 11;
-        this.bagButtons.add(new StateButton(BTN_ID_FIRST_MODES + 0, x - 1, y, 7, 7, 7, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(0, 42, "tfstorage.gui.label.bag.disabled"), StateButton.ButtonState.createTranslate(0, 0, "tfstorage.gui.label.bag.enabled")));
-        this.bagButtons.add(new StateButton(BTN_ID_FIRST_MODES + 1, x + 21, y, 7, 7, 7, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(0, 35, "tfstorage.gui.label.pickupmode.disabled"), StateButton.ButtonState.createTranslate(0, 49, "tfstorage.gui.label.pickupmode.matching"), StateButton.ButtonState.createTranslate(0, 0, "tfstorage.gui.label.pickupmode.all")));
-        this.bagButtons.add(new StateButton(BTN_ID_FIRST_MODES + 2, x + 10, y, 7, 7, 7, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(0, 35, "tfstorage.gui.label.restockmode.off"), StateButton.ButtonState.createTranslate(0, 0, "tfstorage.gui.label.restockmode.on")));
-        this.bagButtons.add(new StateButton(23, x + 32, y, 7, 7, 7, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(0, 0, TFBagItem.ShiftMode.TO_BAG.getDisplayNameKey()), StateButton.ButtonState.createTranslate(0, 35, TFBagItem.ShiftMode.INV_HOTBAR.getDisplayNameKey()), StateButton.ButtonState.createTranslate(0, 49, TFBagItem.ShiftMode.DOUBLE_TAP.getDisplayNameKey())));
+        y = this.topPos + this.menu.getSlot(0).y - 12;
+        this.bagButtons.add(new StateButton(BTN_ID_FIRST_MODES + 0, x - 2, y, 9, 9, 9, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(114, 25, "tfstorage.gui.label.bag.disabled"), StateButton.ButtonState.createTranslate(114, 16, "tfstorage.gui.label.bag.enabled")));
+        this.bagButtons.add(new StateButton(BTN_ID_FIRST_MODES + 1, x + 22, y, 9, 9, 9, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(114, 70, "tfstorage.gui.label.pickupmode.disabled"), StateButton.ButtonState.createTranslate(114, 61, "tfstorage.gui.label.pickupmode.matching"), StateButton.ButtonState.createTranslate(114, 52, "tfstorage.gui.label.pickupmode.all")));
+        this.bagButtons.add(new StateButton(BTN_ID_FIRST_MODES + 2, x + 10, y, 9, 9, 9, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(114, 43, "tfstorage.gui.label.restockmode.off"), StateButton.ButtonState.createTranslate(114, 34, "tfstorage.gui.label.restockmode.on")));
+        this.bagButtons.add(new StateButton(23, x + 34, y, 9, 9, 9, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(114, 79, TFBagItem.ShiftMode.TO_BAG.getDisplayNameKey()), StateButton.ButtonState.createTranslate(114, 88, TFBagItem.ShiftMode.INV_HOTBAR.getDisplayNameKey()), StateButton.ButtonState.createTranslate(114, 97, TFBagItem.ShiftMode.DOUBLE_TAP.getDisplayNameKey())));
         if (this.menu.getBagTier() == 0) {
-            this.bagButtons.add(new HoverButton(10, x + 74, y, 7, 7, 0, 7, WIDGETS, 7, 0, BUTTON_STRINGS[6]));
-            this.bagButtons.add(new HoverButton(13, x + 74, y + 67, 7, 7, 0, 7, WIDGETS, 7, 0, "tfstorage.gui.label.sortitems.player"));
+            this.bagButtons.add(new HoverButton(10, x + 73, y, 9, 9, 96, 70, WIDGETS, 9, 0, BUTTON_STRINGS[6]));
+            this.bagButtons.add(new HoverButton(13, x + 73, y + 67, 9, 9, 96, 70, WIDGETS, 9, 0, "tfstorage.gui.label.sortitems.player"));
         } else {
-            this.bagButtons.add(new HoverButton(11, x - 15, y - 5, 7, 7, 0, 7, WIDGETS, 7, 0, BUTTON_STRINGS[6]));
-            this.bagButtons.add(new HoverButton(10, x + 74, y, 7, 7, 0, 7, WIDGETS, 7, 0, BUTTON_STRINGS[6]));
-            this.bagButtons.add(new HoverButton(12, x + 164, y - 5, 7, 7, 0, 7, WIDGETS, 7, 0, BUTTON_STRINGS[6]));
-            this.bagButtons.add(new HoverButton(13, x + 74, y + 67, 7, 7, 0, 7, WIDGETS, 7, 0, "tfstorage.gui.label.sortitems.player"));
-            this.bagButtons.add(new StateButton(15, x - 26, y - 5, 7, 7, 7, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(0, 0, "tfstorage.gui.label.regionop.enabled"), StateButton.ButtonState.createTranslate(0, 35, "tfstorage.gui.label.regionop.disabled")));
-            this.bagButtons.add(new StateButton(14, x + 63, y, 7, 7, 7, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(0, 0, "tfstorage.gui.label.regionop.enabled"), StateButton.ButtonState.createTranslate(0, 35, "tfstorage.gui.label.regionop.disabled")));
-            this.bagButtons.add(new StateButton(16, x + 175, y - 5, 7, 7, 7, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(0, 0, "tfstorage.gui.label.regionop.enabled"), StateButton.ButtonState.createTranslate(0, 35, "tfstorage.gui.label.regionop.disabled")));
+            this.bagButtons.add(new HoverButton(11, x - 16, y - 4, 9, 9, 96, 70, WIDGETS, 9, 0, BUTTON_STRINGS[6]));
+            this.bagButtons.add(new HoverButton(10, x + 73, y, 9, 9, 96, 70, WIDGETS, 9, 0, BUTTON_STRINGS[6]));
+            this.bagButtons.add(new HoverButton(12, x + 163, y - 4, 9, 9, 96, 70, WIDGETS, 9, 0, BUTTON_STRINGS[6]));
+            this.bagButtons.add(new HoverButton(13, x + 73, y + 67, 9, 9, 96, 70, WIDGETS, 9, 0, "tfstorage.gui.label.sortitems.player"));
+            this.bagButtons.add(new StateButton(15, x - 29, y - 4, 9, 9, 9, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(114, 106, "tfstorage.gui.label.regionop.enabled"), StateButton.ButtonState.createTranslate(114, 115, "tfstorage.gui.label.regionop.disabled")));
+            this.bagButtons.add(new StateButton(14, x + 60, y, 9, 9, 9, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(114, 106, "tfstorage.gui.label.regionop.enabled"), StateButton.ButtonState.createTranslate(114, 115, "tfstorage.gui.label.regionop.disabled")));
+            this.bagButtons.add(new StateButton(16, x + 176, y - 4, 9, 9, 9, 0, WIDGETS, this, StateButton.ButtonState.createTranslate(114, 106, "tfstorage.gui.label.regionop.enabled"), StateButton.ButtonState.createTranslate(114, 115, "tfstorage.gui.label.regionop.disabled")));
         }
         if (this.curiosLoaded) {
             int tierOffset = this.menu.getBagTier() == 1 ? 40 : 0;
@@ -354,7 +361,10 @@ public class BagScreen extends AbstractContainerScreen<BagMenu> implements Butto
         ItemStack stack = this.menu.getContainerItem();
         int selected = CardHelper.getStoredMemoryCardSelection(stack, 4);
         if (selected >= 0 && section >= 0 && section <= 2) {
-            ItemStack cardStack = CardHelper.getSelectedMemoryCardStack(stack);
+            ItemStack cardStack = this.menu.getMemoryCardStack(selected);
+            if (cardStack.isEmpty()) {
+                cardStack = CardHelper.getSelectedMemoryCardStack(stack);
+            }
             if (!cardStack.isEmpty()) {
                 long[] masks = new long[] { 0x1FFFFFFL, 0x1FFF8000000L, 0x7FFE0000000000L };
                 long lockMask = NBTHelper.getLong(cardStack, "TFBag", tagName);
@@ -485,11 +495,32 @@ public class BagScreen extends AbstractContainerScreen<BagMenu> implements Butto
         }
     }
 
+    private void renderSuperWithoutVanillaCounts(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        java.util.List<Slot> maskedSlots = new java.util.ArrayList<>();
+        java.util.List<Integer> originalCounts = new java.util.ArrayList<>();
+        for (Slot slot : this.menu.slots) {
+            ItemStack stack = slot.getItem();
+            if (!stack.isEmpty() && stack.getCount() >= 100 && slot.y >= 0) {
+                maskedSlots.add(slot);
+                originalCounts.add(stack.getCount());
+                stack.setCount(1);
+            }
+        }
+        try {
+            super.render(guiGraphics, mouseX, mouseY, partialTick);
+        } finally {
+            for (int i = 0; i < maskedSlots.size(); i++) {
+                maskedSlots.get(i).getItem().setCount(originalCounts.get(i));
+            }
+        }
+        renderLargeStackOverlays(guiGraphics);
+    }
+
     private void renderLargeStackOverlays(GuiGraphics guiGraphics) {
         for (Slot slot : this.menu.slots) {
             ItemStack stack = slot.getItem();
-            if (stack.isEmpty()) continue;
-            if (slot instanceof SlotItemHandler handlerSlot && handlerSlot.getItemHandler() instanceof IItemHandlerSize) {
+            if (stack.isEmpty() || slot.y < 0) continue;
+            if (stack.getCount() >= 100) {
                 if (stack.getCount() != 1) renderLargeStackItemOverlay(guiGraphics, stack, this.leftPos + slot.x, this.topPos + slot.y);
             }
         }
@@ -500,7 +531,7 @@ public class BagScreen extends AbstractContainerScreen<BagMenu> implements Butto
         if (stack.getCount() < 1) str = ChatFormatting.RED + str;
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(xPosition, yPosition, 200.0f);
-        guiGraphics.pose().scale(0.5f, 0.5f, 0.5f);
+        guiGraphics.pose().scale(0.5f, 0.5f, 1.0f);
         int textWidth = this.font.width(str);
         guiGraphics.drawString(this.font, str, (31 - textWidth), 23, 0xFFFFFF, true);
         guiGraphics.pose().popPose();

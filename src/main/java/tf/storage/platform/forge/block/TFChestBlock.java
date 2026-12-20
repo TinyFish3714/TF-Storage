@@ -46,9 +46,9 @@ public class TFChestBlock extends Block implements EntityBlock {
     
     public enum Tier {
         TIER_0(0, 27),   // 小型 - 27格
-        TIER_1(1, 45),   // 正常 - 45格
-        TIER_2(2, 72),   // 大型 - 72格
-        TIER_3(3, 108);  // 超大 - 108格
+        TIER_1(1, 54),   // 正常 - 45格
+        TIER_2(2, 84),   // 大型 - 72格
+        TIER_3(3, 144);  // 超大 - 108格
         
         private final int tierIndex;
         private final int invSize;
@@ -160,7 +160,8 @@ public class TFChestBlock extends Block implements EntityBlock {
     public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof TFChestBlockEntity tfChest) {
-            IItemHandler handler = tfChest.getBaseItemHandler();
+            // 比较器应反映箱子里实际存放的物品，而不是 4 个存储卡槽的数量。
+            IItemHandler handler = tfChest.getItemHandler();
             if (handler != null) {
                 return net.minecraftforge.items.ItemHandlerHelper.calcRedstoneFromInventory(handler);
             }

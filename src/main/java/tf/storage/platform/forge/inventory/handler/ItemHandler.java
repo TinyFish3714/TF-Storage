@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import tf.storage.platform.forge.item.TFUnitItem;
 import tf.storage.platform.forge.ModRegistry;
+import tf.storage.platform.forge.storage.CellStorageData;
 import tf.storage.core.util.StackHelper;
 import tf.storage.core.util.NBTHelper;
 
@@ -18,15 +19,26 @@ public class ItemHandler extends BasicHandler {
     protected boolean isRemote;
     protected UUID containerUUID;
     protected IItemHandler hostInventory;
+    /**
+     * true: 内容存在世界级 CellStorageData（按存储卡 UUID 索引），物品本身只留 UUID+摘要。
+     * false: 旧式直接写进 containerStack 的 NBT（背包里的 MemoryCards 这类小元数据仍用）。
+     */
+    protected final boolean externalContent;
 
     public ItemHandler(ItemStack containerStack, int invSize, int stackLimit, boolean allowCustomStackSizes,
             String tagName, Player player) {
+        this(containerStack, invSize, stackLimit, allowCustomStackSizes, tagName, player, false);
+    }
+
+    public ItemHandler(ItemStack containerStack, int invSize, int stackLimit, boolean allowCustomStackSizes,
+            String tagName, Player player, boolean externalContent) {
         super(invSize, stackLimit, allowCustomStackSizes, tagName);
 
         this.containerStack = containerStack;
         this.isRemote = (player != null && player.level().isClientSide);
         this.containerUUID = null;
         this.hostInventory = null;
+        this.externalContent = externalContent;
     }
 
     public ItemHandler(ItemStack containerStack, int invSize, int stackLimit, boolean allowCustomStackSizes,
@@ -71,19 +83,38 @@ public class ItemHandler extends BasicHandler {
         this.readFromContainerItemStack();
     }
 
+    /** 客户端（或尚未绑定世界的客户端方块实体）不读/不写外置存储，槽位内容由服务端同步。 */
+    protected boolean isRemoteSide() {
+        return this.isRemote;
+    }
+
     /**
      * Read the inventory contents from the container ItemStack
      */
     public void readFromContainerItemStack() {
         // Only read the contents on the server side, they get synced to the client via the open Container
-        if (!this.isRemote) {
-            this.items.clear();
+        if (isRemoteSide()) {
+            return;
+        }
 
-            ItemStack stack = this.getContainerItemStack();
+        this.items.clear();
+        ItemStack stack = this.getContainerItemStack();
 
-            if (!stack.isEmpty() && stack.hasTag() && this.isCurrentlyAccessible()) {
-                this.deserializeNBT(stack.getTag());
+        if (stack.isEmpty() || !this.isCurrentlyAccessible()) {
+            return;
+        }
+
+        if (this.externalContent) {
+            UUID id = CellStorageData.ensureId(stack);
+            CellStorageData data = CellStorageData.get();
+            if (data != null && id != null) {
+                data.readInto(id, this.items);
             }
+            return;
+        }
+
+        if (stack.hasTag()) {
+            this.deserializeNBT(stack.getTag());
         }
     }
 
@@ -91,13 +122,26 @@ public class ItemHandler extends BasicHandler {
      * Writes the inventory contents to the container ItemStack
      */
     protected void writeToContainerItemStack() {
-        if (!this.isRemote) {
-            ItemStack stack = this.getContainerItemStack();
-
-            if (!stack.isEmpty() && this.isCurrentlyAccessible()) {
-                NBTHelper.writeItemsToContainerItem(stack, this.items, this.getItemStorageTagName());
-            }
+        if (isRemoteSide()) {
+            return;
         }
+
+        ItemStack stack = this.getContainerItemStack();
+        if (stack.isEmpty() || !this.isCurrentlyAccessible()) {
+            return;
+        }
+
+        if (this.externalContent) {
+            UUID id = CellStorageData.ensureId(stack);
+            CellStorageData data = CellStorageData.get();
+            if (data != null && id != null) {
+                data.writeFrom(id, this.items);
+                CellStorageData.updateSummary(stack);
+            }
+            return;
+        }
+
+        NBTHelper.writeItemsToContainerItem(stack, this.items, this.getItemStorageTagName());
     }
 
     public boolean isCurrentlyAccessible() {
@@ -148,7 +192,7 @@ public class ItemHandler extends BasicHandler {
     public void onContentsChanged(int slot) {
         super.onContentsChanged(slot);
 
-        if (!this.isRemote) {
+        if (!isRemoteSide()) {
             this.writeToContainerItemStack();
         }
     }

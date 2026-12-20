@@ -17,7 +17,7 @@ import net.minecraftforge.common.ForgeHooks;
  * A slot for crafting results.
  * Handles recipe unlocking and remaining items distribution.
  */
-public class ResultSlot extends Slot {
+public class ResultSlot extends Slot implements ISortingExcluded {
     
     private final Player player;
     private final CraftingContainer craftMatrix;
@@ -73,36 +73,24 @@ public class ResultSlot extends Slot {
     @Override
     public void onTake(Player player, ItemStack stack) {
         this.checkTakeAchievements(stack);
-
         ForgeHooks.setCraftingPlayer(player);
         Level level = player.level();
-        
-        NonNullList<ItemStack> remainingItems = NonNullList.withSize(this.craftMatrix.getContainerSize(), ItemStack.EMPTY);
-        
-        // Get the recipe and its remaining items
-        Optional<CraftingRecipe> recipe = level.getRecipeManager()
-            .getRecipeFor(RecipeType.CRAFTING, this.craftMatrix, level);
-        
-        if (recipe.isPresent()) {
-            remainingItems = recipe.get().getRemainingItems(this.craftMatrix);
-        }
-        
+        NonNullList<ItemStack> remainingItems = level.getRecipeManager()
+                .getRemainingItemsFor(RecipeType.CRAFTING, this.craftMatrix, level);
         ForgeHooks.setCraftingPlayer(null);
-
-        for (int i = 0; i < remainingItems.size(); i++) {
+        int gridSize = this.craftMatrix.getContainerSize();
+        for (int i = 0; i < gridSize; i++) {
             ItemStack stackInSlot = this.craftMatrix.getItem(i);
-            ItemStack remainingItemsInSlot = remainingItems.get(i);
-
+            ItemStack remainingItemsInSlot = i < remainingItems.size() ? remainingItems.get(i) : ItemStack.EMPTY;
             if (!stackInSlot.isEmpty()) {
                 this.craftMatrix.removeItem(i, 1);
                 stackInSlot = this.craftMatrix.getItem(i);
             }
-
             if (!remainingItemsInSlot.isEmpty()) {
                 if (stackInSlot.isEmpty()) {
                     this.craftMatrix.setItem(i, remainingItemsInSlot);
-                } else if (ItemStack.isSameItem(stackInSlot, remainingItemsInSlot) &&
-                           ItemStack.isSameItemSameTags(stackInSlot, remainingItemsInSlot)) {
+                } else if (ItemStack.isSameItem(stackInSlot, remainingItemsInSlot)
+                        && ItemStack.isSameItemSameTags(stackInSlot, remainingItemsInSlot)) {
                     remainingItemsInSlot.grow(stackInSlot.getCount());
                     this.craftMatrix.setItem(i, remainingItemsInSlot);
                 } else if (!this.player.getInventory().add(remainingItemsInSlot)) {
@@ -110,8 +98,9 @@ public class ResultSlot extends Slot {
                 }
             }
         }
-
-        // Trigger slotsChanged to update crafting result for continuous crafting
         this.craftMatrix.setChanged();
+        if (this.player.containerMenu instanceof tf.storage.platform.forge.menu.BagMenu bagMenu) {
+            bagMenu.syncCraftingSlots();
+        }
     }
 }

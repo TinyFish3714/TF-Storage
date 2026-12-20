@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "tfstorage:block/junk_storage_unit" },
+    "facing=east":  { "model": "tfstorage:block/junk_storage_unit", "y": 90 },
+    "facing=south": { "model": "tfstorage:block/junk_storage_unit", "y": 180 },
+    "facing=west":  { "model": "tfstorage:block/junk_storage_unit", "y": 270 }
+  }
+}

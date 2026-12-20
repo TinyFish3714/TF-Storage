@@ -18,6 +18,8 @@
   "block.tfstorage.tf_chest_1": "TF Chest (Normal)",
   "block.tfstorage.tf_chest_2": "TF Chest (Large)",
   "block.tfstorage.tf_chest_3": "TF Chest (Huge)",
+  "block.tfstorage.junk_storage_unit": "Junk Storage Unit",
+  "tooltip.tfstorage.junk_storage_unit": "Stores non-stackable items only (264 slots, up to 256 per slot)",
   
   "tfstorage.tooltip.item.tfunit.nodata": "No data",
   "tfstorage.tooltip.item.tfunit.noitems": "No items",

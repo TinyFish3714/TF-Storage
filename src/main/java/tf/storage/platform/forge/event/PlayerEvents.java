@@ -123,20 +123,10 @@ public class PlayerEvents {
                 cleanupInvalidSnapshots();
             }
 
-            // 玩家必须在自己的背包界面（没有打开其他容器）
-            if (player.containerMenu != player.inventoryMenu) {
-                return;
-            }
-
-            // 玩家手上不能拿着物品
-            if (!player.containerMenu.getCarried().isEmpty()) {
-                return;
-            }
-
             int snapshotSize = Inventory.getSelectionSize() + 1; // 快捷栏 + 副手
-            
+
             // 获取或创建玩家快照
-            PlayerSnapshot snapshot = lastHotbarSnapshot.computeIfAbsent(playerUUID, 
+            PlayerSnapshot snapshot = lastHotbarSnapshot.computeIfAbsent(playerUUID,
                 k -> new PlayerSnapshot(player, new ItemStack[snapshotSize]));
             ItemStack[] lastHotbar = snapshot.hotbarData;
 
@@ -148,17 +138,25 @@ public class PlayerEvents {
             }
             currentHotbar[snapshotSize - 1] = player.getOffhandItem().copy();
 
-            // 只检查当前选中的槽位
-            for (int i = 0; i < Inventory.getSelectionSize(); i++) {
-                if (i == player.getInventory().selected) {
-                    checkAndReplenish(player, i, lastHotbar[i], currentHotbar[i]);
+            // 只有回到正常的玩家界面、没有其他容器且手上没有物品时才补货。
+            // 注意：无论是否在 GUI 里，本 tick 结束后都要更新快照；否则在箱子/背包
+            // 里把物品移出快捷栏后，关闭界面会被误判为“刚才被消耗了”，自动补货。
+            boolean canRestock = player.containerMenu == player.inventoryMenu
+                    && player.containerMenu.getCarried().isEmpty();
+
+            if (canRestock) {
+                // 只检查当前选中的槽位
+                for (int i = 0; i < Inventory.getSelectionSize(); i++) {
+                    if (i == player.getInventory().selected) {
+                        checkAndReplenish(player, i, lastHotbar[i], currentHotbar[i]);
+                    }
                 }
+
+                // 检查副手槽位 (slot 40)
+                checkAndReplenish(player, 40, lastHotbar[snapshotSize - 1], currentHotbar[snapshotSize - 1]);
             }
 
-            // 检查副手槽位 (slot 40)
-            checkAndReplenish(player, 40, lastHotbar[snapshotSize - 1], currentHotbar[snapshotSize - 1]);
-            
-            // 更新快照数据
+            // 更新快照数据（GUI 打开期间也更新，避免“手动移走”被当成“用完了”）
             snapshot.hotbarData = currentHotbar;
         }
     }

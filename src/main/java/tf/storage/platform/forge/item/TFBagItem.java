@@ -2,6 +2,7 @@ package tf.storage.platform.forge.item;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,6 +32,7 @@ import tf.storage.platform.forge.inventory.handler.ModularHandler;
 import tf.storage.platform.forge.menu.BagMenu;
 import tf.storage.platform.forge.compat.CuriosCompat;
 import tf.storage.platform.forge.network.GuiActions;
+import tf.storage.platform.forge.storage.CellStorageData;
 
 /**
  * TFBagItem - TF包物品
@@ -93,13 +95,15 @@ public class TFBagItem extends Item {
 
         if (!stack.isEmpty()) {
             // 确保有UUID
-            NBTHelper.getUUIDFromItemStack(stack, "UUID", true);
+            UUID uuid = NBTHelper.getUUIDFromItemStack(stack, "UUID", true);
 
             if (player instanceof ServerPlayer serverPlayer) {
+                // 只把 UUID 发给客户端；整个背包的 NBT（含存储卡里的物品）可能超过
+                // NetworkHooks.openScreen 的 32600 字节上限，这里必须避免随开界面包发送。
                 net.minecraftforge.network.NetworkHooks.openScreen(
                     serverPlayer,
                     new tf.storage.platform.forge.menu.provider.BagMenuProvider(stack),
-                    buf -> buf.writeItem(stack)
+                    buf -> buf.writeUUID(uuid)
                 );
             }
         }
@@ -109,7 +113,11 @@ public class TFBagItem extends Item {
     
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        // 可以在这里实现自动拾取等功能
+        // 服务端尽早补上 UUID，让客户端在打开界面前就能按 UUID 找到同一个背包
+        // （客户端本地不能生成 UUID，否则两端会不一致）。
+        if (!level.isClientSide && !stack.isEmpty()) {
+            NBTHelper.getUUIDFromItemStack(stack, "UUID", true);
+        }
     }
     
     @Override
@@ -192,13 +200,17 @@ public class TFBagItem extends Item {
                     Component.translatable("tfstorage.tooltip.item.selectedmemorycard.short").getString(),
                     dName, preBlue, slotNum + 1, rst, preBlue, max, rst)));
                 
-                // 添加存储卡内容提示
-                if (memoryCardStack.getItem() instanceof TFUnitItem tfUnit) {
-                    ArrayList<String> lines = new ArrayList<>();
-                    int itemCount = CardHelper.getFormattedItemListFromContainerItem(memoryCardStack, lines, 20);
-                    if (!lines.isEmpty()) {
-                        for (String line : lines) {
-                            tooltip.add(Component.literal(line));
+                // 添加存储卡内容提示（内容已移到世界存档，客户端只显示缓存摘要）
+                if (memoryCardStack.getItem() instanceof TFUnitItem) {
+                    if (CellStorageData.getId(memoryCardStack) == null) {
+                        tooltip.add(Component.translatable("tfstorage.tooltip.item.tfunit.nodata"));
+                    } else {
+                        int storedStacks = CellStorageData.getStoredStackCount(memoryCardStack);
+                        long storedItems = CellStorageData.getStoredItemCount(memoryCardStack);
+                        if (storedStacks > 0) {
+                            tooltip.add(Component.translatable("tfstorage.tooltip.item.tfunit.items.stackcount", storedStacks, storedItems));
+                        } else {
+                            tooltip.add(Component.translatable("tfstorage.tooltip.item.tfunit.noitems"));
                         }
                     }
                 }
@@ -288,6 +300,30 @@ public class TFBagItem extends Item {
         }
 
         return false;
+    }
+
+    /**
+     * 按 UUID 在玩家背包 / 副手 / Curios 里定位 TF 包（客户端打开界面时使用）。
+     * 只传 UUID 比把整个 ItemStack（连同里面所有物品的 NBT）写进开界面包安全得多。
+     */
+    public static ItemStack findBagByUUID(Player player, @Nullable UUID uuid) {
+        if (player == null || uuid == null) {
+            return ItemStack.EMPTY;
+        }
+
+        ItemStack stack = StackHelper.getItemStackByUUID(new InvWrapper(player.getInventory()), uuid, "UUID");
+        if (!stack.isEmpty() && stack.getItem() instanceof TFBagItem) {
+            return stack;
+        }
+
+        if (CuriosCompat.isLoaded()) {
+            stack = CuriosCompat.findStackByUUID(player, uuid);
+            if (!stack.isEmpty() && stack.getItem() instanceof TFBagItem) {
+                return stack;
+            }
+        }
+
+        return ItemStack.EMPTY;
     }
 
     public static ModularHandler getInventoryForBag(ItemStack bagStack, Player player) {
@@ -558,6 +594,7 @@ public class TFBagItem extends Item {
                 long mask = NBTHelper.getLong(cardStack, "TFBag", tagName);
                 mask ^= masks[bagSection];
                 NBTHelper.setLong(cardStack, "TFBag", tagName, mask);
+                inv.getMemoryCardInventory().setStackInSlot(slot, cardStack);
                 CardHelper.setSelectedMemoryCardStack(bagStack, cardStack);
                 inv.writeDataToContainerItemStack();
             }

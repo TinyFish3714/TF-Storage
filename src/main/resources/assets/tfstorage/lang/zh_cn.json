@@ -18,6 +18,8 @@
   "block.tfstorage.tf_chest_1": "TF 箱子 (正常)",
   "block.tfstorage.tf_chest_2": "TF 箱子 (大)",
   "block.tfstorage.tf_chest_3": "TF 箱子 (超大)",
+  "block.tfstorage.junk_storage_unit": "杂物箱",
+  "tooltip.tfstorage.junk_storage_unit": "专门存放无法堆叠的物品（264 格，每格最多 256 个）",
   
   "tfstorage.tooltip.item.tfunit.nodata": "没有数据",
   "tfstorage.tooltip.item.tfunit.noitems": "没有物品",

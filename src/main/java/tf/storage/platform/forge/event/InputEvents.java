@@ -1,7 +1,6 @@
 package tf.storage.platform.forge.event;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.world.entity.player.Player;
@@ -30,9 +29,9 @@ import tf.storage.platform.forge.network.packets.ActionPacket;
 @Mod.EventBusSubscriber(modid = TFStorageMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public class InputEvents {
     
-    private static final Int2LongOpenHashMap KEY_PRESS_TIMES = new Int2LongOpenHashMap();
-    private static final Int2LongOpenHashMap KEY_RELEASE_TIMES = new Int2LongOpenHashMap();
     public static int doubleTapLimit = 500; // 双击时间限制（毫秒）
+    private static int lastShiftKey = -1;
+    private static long lastShiftPress = 0L;
     
     /**
      * 监听键盘输入事件
@@ -64,9 +63,8 @@ public class InputEvents {
     }
 
     /**
-     * 监听GUI中的键盘输入事件
-     * 用于在TF包GUI中检测双击Shift
-     * 只有在按键释放后才能再次触发双击检测，避免长按触发
+     * 监听GUI中的键盘输入事件，用于在 TF 包 GUI 中检测双击 Shift。
+     * 只有在按键释放后才能再次触发双击检测，避免长按触发。
      */
     @SubscribeEvent
     public static void onGuiKeyInputEventPre(ScreenEvent.KeyPressed.Pre event) {
@@ -82,56 +80,22 @@ public class InputEvents {
     }
 
     /**
-     * 监听GUI中的键盘释放事件
-     * 用于记录按键释放时间，确保双击检测正确
-     */
-    @SubscribeEvent
-    public static void onGuiKeyInputEventPost(ScreenEvent.KeyReleased.Post event) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof BagScreen) {
-            int key = event.getKeyCode();
-            if (key == InputConstants.KEY_LSHIFT || key == InputConstants.KEY_RSHIFT) {
-                KEY_RELEASE_TIMES.put(key, System.currentTimeMillis());
-            }
-        }
-    }
-
-    /**
-     * 检查是否为双击
-     * 只有在按键释放后才能再次触发双击检测，避免长按触发
-     * @param key 按键代码
-     * @return 如果是双击返回true
+     * 检查是否为双击。
+     *
+     * ScreenEvent.KeyPressed 只会在真实按下时触发，长按产生的重复事件不会进入这里；
+     * 所以只需记录“上一次按下”的时间和是哪一侧 Shift 即可。旧实现把第一次按下
+     * 漏掉了（要求先有 release 记录），实际要连按三次才会触发。
      */
     private static boolean checkForDoubleTap(int key) {
-        long currentTime = System.currentTimeMillis();
-        
-        // 检查按键是否已经释放
-        if (!KEY_RELEASE_TIMES.containsKey(key)) {
-            return false;
-        }
-        
-        long releaseTime = KEY_RELEASE_TIMES.get(key);
-        
-        // 如果按键释放时间太长，重置
-        if (currentTime - releaseTime > doubleTapLimit) {
-            KEY_RELEASE_TIMES.remove(key);
-            KEY_PRESS_TIMES.remove(key);
-            return false;
-        }
-        
-        if (KEY_PRESS_TIMES.containsKey(key)) {
-            long lastTime = KEY_PRESS_TIMES.get(key);
-            if (currentTime - lastTime > doubleTapLimit) {
-                KEY_PRESS_TIMES.put(key, currentTime);
-                return false;
-            } else {
-                KEY_PRESS_TIMES.remove(key);
-                KEY_RELEASE_TIMES.remove(key);
-                return true;
-            }
+        long now = System.currentTimeMillis();
+        boolean doubleTap = lastShiftKey == key && now - lastShiftPress <= doubleTapLimit;
+        if (doubleTap) {
+            lastShiftKey = -1;
+            lastShiftPress = 0L;
         } else {
-            KEY_PRESS_TIMES.put(key, currentTime);
-            return false;
+            lastShiftKey = key;
+            lastShiftPress = now;
         }
+        return doubleTap;
     }
 }

@@ -1,20 +1,17 @@
 package tf.storage.platform.forge.item;
 
-import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import tf.storage.core.util.NBTHelper;
-import tf.storage.core.util.CardHelper;
+import tf.storage.platform.forge.storage.CellStorageData;
 
 /**
  * TFUnitItem - TF单元存储卡物品
@@ -67,30 +64,43 @@ public class TFUnitItem extends Item {
     
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        return InteractionResultHolder.pass(player.getItemInHand(hand));
+        ItemStack stack = player.getItemInHand(hand);
+        if (!level.isClientSide) {
+            CellStorageData.ensureId(stack);
+        }
+        return InteractionResultHolder.pass(stack);
     }
-    
+
+    @Override
+    public void onCraftedBy(ItemStack stack, Level level, Player player) {
+        super.onCraftedBy(stack, level, player);
+        if (!level.isClientSide) {
+            CellStorageData.ensureId(stack);
+        }
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        // 服务端尽早给存储卡分配 UUID；内容存档按这个 UUID 索引。
+        if (!level.isClientSide && !stack.isEmpty()) {
+            CellStorageData.ensureId(stack);
+        }
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        
-        CompoundTag nbt = stack.getTag();
-        if (nbt == null || nbt.isEmpty()) {
+
+        // 内容已移到世界存档；客户端只读卡 NBT 上很小的缓存摘要
+        if (CellStorageData.getId(stack) == null) {
             tooltip.add(Component.translatable("tfstorage.tooltip.item.tfunit.nodata"));
             return;
         }
-        
-        // 物品列表提示信息
-        ArrayList<String> lines = new ArrayList<>();
-        int itemCount = CardHelper.getFormattedItemListFromContainerItem(stack, lines, 20);
-        
-        if (!lines.isEmpty()) {
-            ListTag tagList = NBTHelper.getStoredItemsList(stack, false);
-            int stackCount = tagList != null ? tagList.size() : 0;
+
+        int stackCount = CellStorageData.getStoredStackCount(stack);
+        long itemCount = CellStorageData.getStoredItemCount(stack);
+        if (stackCount > 0) {
             tooltip.add(Component.translatable("tfstorage.tooltip.item.tfunit.items.stackcount", stackCount, itemCount));
-            for (String line : lines) {
-                tooltip.add(Component.literal(line));
-            }
         } else {
             tooltip.add(Component.translatable("tfstorage.tooltip.item.tfunit.noitems"));
         }

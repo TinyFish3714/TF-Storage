@@ -9,6 +9,7 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferInfo;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import tf.storage.platform.forge.ModRegistry;
 import tf.storage.platform.forge.menu.BagMenu;
 
 public class BagMenuRecipeTransferInfo implements IRecipeTransferInfo<BagMenu, CraftingRecipe> {
@@ -20,7 +21,7 @@ public class BagMenuRecipeTransferInfo implements IRecipeTransferInfo<BagMenu, C
 
     @Override
     public Optional<MenuType<BagMenu>> getMenuType() {
-        return Optional.empty();
+        return Optional.of(ModRegistry.TF_BAG_MENU.get());
     }
 
     @Override

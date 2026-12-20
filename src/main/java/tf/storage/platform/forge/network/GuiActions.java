@@ -5,6 +5,7 @@ public final class GuiActions {
     public static final class GuiType {
         public static final int CHEST = 0;
         public static final int BAG = 1;
+        public static final int JUNK = 2;
 
         private GuiType() {
         }

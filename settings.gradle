@@ -20,15 +20,3 @@ if (file('Curios-1.20.x').exists()) {
     include 'curios'
     project(':curios').projectDir = file('Curios-1.20.x')
 }
-
-def jeiDir = file('JustEnoughItems-1.20.1')
-if (jeiDir.exists() && providers.gradleProperty('jei_include_build').isPresent()) {
-    def mcVersion = providers.gradleProperty('minecraft_version').getOrElse('1.20.1')
-    includeBuild(jeiDir) {
-        dependencySubstitution {
-            substitute module("mezz.jei:jei-${mcVersion}-common-api") using project(":CommonApi")
-            substitute module("mezz.jei:jei-${mcVersion}-forge-api") using project(":ForgeApi")
-            substitute module("mezz.jei:jei-${mcVersion}-forge") using project(":Forge")
-        }
-    }
-}

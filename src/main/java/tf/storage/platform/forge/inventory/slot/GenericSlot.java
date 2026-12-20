@@ -35,6 +35,9 @@ public class GenericSlot extends SlotItemHandler {
             return ((IItemHandlerSize) this.getItemHandler()).getItemStackLimit(this.getSlotIndex(), stack);
         }
 
+        if (!stack.isEmpty()) {
+            return Math.min(this.getMaxStackSize(), stack.getMaxStackSize());
+        }
         return this.getMaxStackSize();
     }
 

@@ -32,6 +32,7 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
 
     private static final ResourceLocation TEXTURE_0 = ResourceLocation.parse(TFStorageMod.MOD_ID + ":textures/gui/gui.container.tf_chest.0.png");
     private static final ResourceLocation TEXTURE_1 = ResourceLocation.parse(TFStorageMod.MOD_ID + ":textures/gui/gui.container.tf_chest.1.png");
+    private static final ResourceLocation TEXTURE_2 = ResourceLocation.parse(TFStorageMod.MOD_ID + ":textures/gui/gui.container.tf_chest.2.png");
 
     private static final ResourceLocation WIDGETS = ResourceLocation.parse(TFStorageMod.MOD_ID + ":textures/gui/gui.widgets.png");
     private static final int WIDGETS_SIZE = 256;
@@ -51,10 +52,11 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
     private int lastGuiLeft;
     private int lastGuiTop;
     private int totalRows;
+    private int columns = 9;
     private boolean needsScrollbar;
     private float currentScroll;
     private boolean isScrolling;
-    private static final int visibleRows = 5;
+    private static final int visibleRows = 7;
 
     private int lastTier = -1;
     private static Field slotXField;
@@ -67,38 +69,20 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
     public ChestScreen(ChestMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
         
-        switch (menu.getChestTier()) {
-            case 0 -> { this.imageWidth = 176; this.imageHeight = 186; }
-            case 1 -> { this.imageWidth = 176; this.imageHeight = 222; }
-            default -> { this.imageWidth = 187; this.imageHeight = 222; }
-        }
-
-        this.inventoryLabelY = this.imageHeight - 94;
-
-        int tier = menu.getChestTier();
-        if (tier >= 2) {
-            this.needsScrollbar = true;
-            this.totalRows = (tier == 2) ? 8 : 12;
-        } else {
-            this.needsScrollbar = false;
-            this.totalRows = (tier == 0) ? 3 : 5;
-        }
+        refreshLayoutFromInventory();
     }
 
     private void refreshLayoutFromInventory() {
         int tier = this.menu.getChestTier();
-        this.totalRows = (tier == 0) ? 3 : (tier == 1) ? 5 : (tier == 2) ? 8 : 12;
-        this.needsScrollbar = this.totalRows > visibleRows;
+        this.columns = (tier >= 2) ? 12 : 9;
+        this.totalRows = (tier == 0) ? 3 : (tier == 1) ? 6 : (tier == 2) ? 7 : 12;
+        this.needsScrollbar = (tier >= 3);
 
-        if (this.totalRows <= 3) {
-            this.imageWidth = 176;
-            this.imageHeight = 186;
-        } else if (this.totalRows <= 5) {
-            this.imageWidth = 176;
-            this.imageHeight = 222;
-        } else {
-            this.imageWidth = 187;
-            this.imageHeight = 222;
+        switch (tier) {
+            case 0 -> { this.imageWidth = 176; this.imageHeight = 186; }
+            case 1 -> { this.imageWidth = 176; this.imageHeight = 240; }
+            case 2 -> { this.imageWidth = 230; this.imageHeight = 256; }
+            default -> { this.imageWidth = 241; this.imageHeight = 256; }
         }
         this.inventoryLabelY = this.imageHeight - 94;
     }
@@ -113,9 +97,8 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         this.renderBackground(guiGraphics);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        renderSuperWithoutVanillaCounts(guiGraphics, mouseX, mouseY, partialTick);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
-        renderLargeStackOverlays(guiGraphics);
 
         if (this.menu.getChestTier() != this.lastTier) {
             refreshLayoutFromInventory();
@@ -131,30 +114,44 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
     }
 
     @Override
+    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        guiGraphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 0x404040, false);
+    }
+
+    @Override
     protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         
-        ResourceLocation texture = this.totalRows <= 3 ? TEXTURE_0 : TEXTURE_1;
-        
+        int tier = this.menu.getChestTier();
+        ResourceLocation texture = (tier == 0) ? TEXTURE_0 : (tier == 1) ? TEXTURE_1 : TEXTURE_2;
+        int panelWidth = (tier >= 2) ? 230 : 176;
+
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
-        
-        guiGraphics.blit(texture, x, y, 0, 0, this.imageWidth, this.imageHeight);
+
+        guiGraphics.blit(texture, x, y, 0, 0, panelWidth, this.imageHeight);
 
         if (this.needsScrollbar) {
-            int bgX = this.leftPos + 171;
-            int bgY = this.topPos + 0;
-            guiGraphics.blit(WIDGETS, bgX, bgY, 0, 64, 17, 132, WIDGETS_SIZE, WIDGETS_SIZE);
+            int bgX = this.leftPos + 225;
+            int bgY = this.topPos;
+            // Draw scrollbar frame stretched vertically for 7 rows (track height 124)
+            guiGraphics.blit(WIDGETS, bgX, bgY, 0, 64, 17, 40, WIDGETS_SIZE, WIDGETS_SIZE);
+            for (int dy = 40; dy < 156; dy += 20) {
+                int h = Math.min(20, 156 - dy);
+                guiGraphics.blit(WIDGETS, bgX, bgY + dy, 0, 104, 17, h, WIDGETS_SIZE, WIDGETS_SIZE);
+            }
+            guiGraphics.blit(WIDGETS, bgX, bgY + 156, 0, 188, 17, 8, WIDGETS_SIZE, WIDGETS_SIZE);
 
             int trackX = bgX + 2;
             int trackY = bgY + 37;
+            int trackHeight = 120;
             int handleHeight = getHandleHeight();
-            float draggableTrackHeight = 88 - handleHeight;
+            float draggableTrackHeight = trackHeight - handleHeight;
             int handleY = trackY + (int)(draggableTrackHeight * this.currentScroll);
 
             guiGraphics.blit(WIDGETS, trackX, handleY, 17, 64, 7, 3, WIDGETS_SIZE, WIDGETS_SIZE);
 
-            int middleHeight = handleHeight - 3 - 3;
+            int middleHeight = handleHeight - 6;
             if (middleHeight > 0) {
                 for (int i = 0; i < middleHeight; i++) {
                     guiGraphics.blit(WIDGETS, trackX, handleY + 3 + i, 17, 67, 7, 1, WIDGETS_SIZE, WIDGETS_SIZE);
@@ -164,13 +161,15 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
             guiGraphics.blit(WIDGETS, trackX, handleY + handleHeight - 3, 17, 76, 7, 3, WIDGETS_SIZE, WIDGETS_SIZE);
         }
 
-        int invSize = (this.menu.getChestTier() == 0) ? 27 : (this.menu.getChestTier() == 1) ? 45 : (this.menu.getChestTier() == 2) ? 72 : 108;
+        int invSize = (tier == 0) ? 27 : (tier == 1) ? 54 : (tier == 2) ? 84 : 144;
         int selected = this.menu.getBlockEntity().getSelectedMemoryCardIndex();
 
         if (selected >= 0 && selected < 4) {
-            int buttonX = this.leftPos + 103 + selected * 18;
-            int buttonY = this.topPos + 27;
-            guiGraphics.blit(WIDGETS, buttonX - 1, buttonY - 1, 56, 48, 8, 8, WIDGETS_SIZE, WIDGETS_SIZE);
+            int cardBtnBaseX = (tier >= 2) ? 157 : 103;
+            int cardBtnY = (tier >= 2) ? 26 : 27;
+            int buttonX = this.leftPos + cardBtnBaseX + 1 + selected * 18;
+            int buttonY = this.topPos + cardBtnY + 1;
+            guiGraphics.blit(WIDGETS, buttonX - 1, buttonY - 1, 112, 0, 6, 6, WIDGETS_SIZE, WIDGETS_SIZE);
 
             int slotIndex = invSize + selected;
             if (slotIndex < this.menu.slots.size()) {
@@ -183,8 +182,8 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
             if (this.needsScrollbar) {
                 int scrollableRows = this.totalRows - visibleRows;
                 int firstVisibleRow = (int)(this.currentScroll * scrollableRows + 0.5f);
-                for (int i = 0; i < visibleRows * 9; i++) {
-                    int actualSlot = firstVisibleRow * 9 + i;
+                for (int i = 0; i < visibleRows * this.columns; i++) {
+                    int actualSlot = firstVisibleRow * this.columns + i;
                     if (actualSlot < invSize) {
                         var slot = this.menu.getSlot(actualSlot);
                         if (slot.y > 0) {
@@ -214,8 +213,8 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
             return 0;
         }
         float handleProportion = (float)visibleRows / (float)totalRows;
-        int handleHeight = (int)(88 * handleProportion);
-        return Math.max(15, Math.min(handleHeight, 88));
+        int handleHeight = (int)(120 * handleProportion);
+        return Math.max(15, Math.min(handleHeight, 120));
     }
 
     @Override
@@ -224,12 +223,12 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
             return true;
         }
         if (this.needsScrollbar && button == 0) {
-            int trackX = this.leftPos + 171 + 2;
-            int trackY = this.topPos + 0 + 37;
-            if (mouseX >= trackX && mouseX < trackX + 7 && mouseY >= trackY && mouseY < trackY + 88) {
+            int trackX = this.leftPos + 225 + 2;
+            int trackY = this.topPos + 37;
+            if (mouseX >= trackX && mouseX < trackX + 7 && mouseY >= trackY && mouseY < trackY + 120) {
                 this.isScrolling = true;
                 int handleHeight = getHandleHeight();
-                float draggableTrackHeight = 88 - handleHeight;
+                float draggableTrackHeight = 120 - handleHeight;
                 if (draggableTrackHeight > 0) {
                     this.currentScroll = Math.max(0.0f, Math.min(1.0f,
                         ((float)(mouseY - trackY) - (float)handleHeight / 2.0f) / draggableTrackHeight));
@@ -270,9 +269,9 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (this.isScrolling) {
-            int trackY = this.topPos + 0 + 37;
+            int trackY = this.topPos + 37;
             int handleHeight = getHandleHeight();
-            float draggableTrackHeight = 88 - handleHeight;
+            float draggableTrackHeight = 120 - handleHeight;
             if (draggableTrackHeight > 0) {
                 this.currentScroll = Math.max(0.0f, Math.min(1.0f,
                     ((float)(mouseY - trackY) - (float)handleHeight / 2.0f) / draggableTrackHeight));
@@ -291,13 +290,14 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
         }
         int scrollableRows = this.totalRows - visibleRows;
         int firstVisibleRow = (int)(this.currentScroll * scrollableRows + 0.5f);
-        int invSize = this.totalRows * 9;
+        int invSize = this.totalRows * this.columns;
+        int startY = (this.columns == 12) ? 35 : 37;
         for (int i = 0; i < invSize; ++i) {
             Slot slot = this.menu.getSlot(i);
-            int row = i / 9;
-            int col = i % 9;
+            int row = i / this.columns;
+            int col = i % this.columns;
             if (row >= firstVisibleRow && row < firstVisibleRow + visibleRows) {
-                setSlotPos(slot, 8 + col * 18, 37 + (row - firstVisibleRow) * 18);
+                setSlotPos(slot, 8 + col * 18, startY + (row - firstVisibleRow) * 18);
             } else {
                 setSlotPos(slot, 8 + col * 18, -2000);
             }
@@ -371,22 +371,34 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
         int y = this.topPos;
         int tier = this.menu.getChestTier();
 
+        int cardBtnBaseX = (tier >= 2) ? 157 : 103;
+        int cardBtnY = (tier >= 2) ? 26 : 27;
         for (int i = 0; i < Chest.SELECT_MEMORY_CARD_COUNT; i++) {
-            this.buttons.add(new IconButton(Chest.SELECT_MEMORY_CARD_START + i, x + 103 + i * 18, y + 27, 6, 6, 14, 21, WIDGETS, 6, 0));
+            final int cardIdx = i;
+            this.buttons.add(new IconButton(Chest.SELECT_MEMORY_CARD_START + i, x + cardBtnBaseX + i * 18, y + cardBtnY, 6, 6, 96, 0, WIDGETS, 4, 0) {
+                @Override
+                protected void renderWidget(GuiGraphics gg, int mx, int my, float pt) {
+                    if (!this.visible) return;
+                    boolean hovered = mx >= this.getX() && my >= this.getY() && mx < this.getX() + this.width && my < this.getY() + this.height;
+                    boolean sel = ChestScreen.this.menu.getBlockEntity().getSelectedMemoryCardIndex() == cardIdx;
+                    int u = (sel ? 104 : 96) + (hovered ? 4 : 0);
+                    gg.blit(this.texture, this.getX() + 1, this.getY() + 1, u, 0, 4, 4, WIDGETS_SIZE, WIDGETS_SIZE);
+                }
+            });
         }
 
-        int yOff = (tier == 0) ? 78 : 114;
+        int quickY = (tier == 0) ? 92 : (tier == 1) ? 146 : 162;
+        int xShift = (tier >= 2) ? 27 : 0;
         int[] xOffs = new int[] { 7, 23, 40, 126, 143, 160 };
-        int[] quickButtonUVs = new int[] { 0, 56, 0, 14, 14, 0, 14, 7, 0, 21, 14, 14 };
+        int[] quickButtonVs = new int[] { 16, 25, 34, 43, 52, 61 };
 
         for (int i = 0; i < 6; i++) {
-            int u = quickButtonUVs[i * 2];
-            int v = quickButtonUVs[i * 2 + 1];
-            this.buttons.add(new HoverButton(Chest.MOVE_ITEMS_START + i, x + xOffs[i] + 1, y + yOff + 15, 7, 7, u, v, WIDGETS, 7, 0, BUTTON_STRINGS[i]));
+            this.buttons.add(new HoverButton(Chest.MOVE_ITEMS_START + i, x + xOffs[i] + xShift, y + quickY, 9, 9, 96, quickButtonVs[i], WIDGETS, 9, 0, BUTTON_STRINGS[i]));
         }
 
-        this.buttons.add(new HoverButton(Chest.SORT_START, x + 9, y + 26, 7, 7, 0, 7, WIDGETS, 7, 0, BUTTON_STRINGS[6]));
-        this.buttons.add(new HoverButton(Chest.SORT_START + 1, x + 84, y + yOff + 15, 7, 7, 0, 7, WIDGETS, 7, 0, "tfstorage.gui.label.sortitems.player"));
+        int sortTopY = (tier >= 2) ? 22 : 24;
+        this.buttons.add(new HoverButton(Chest.SORT_START, x + 8, y + sortTopY, 9, 9, 96, 70, WIDGETS, 9, 0, BUTTON_STRINGS[6]));
+        this.buttons.add(new HoverButton(Chest.SORT_START + 1, x + 83 + xShift, y + quickY, 9, 9, 96, 70, WIDGETS, 9, 0, "tfstorage.gui.label.sortitems.player"));
 
         for (IconButton button : this.buttons) {
             this.addRenderableWidget(button);
@@ -490,13 +502,34 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
         }
     }
 
+    private void renderSuperWithoutVanillaCounts(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        java.util.List<Slot> maskedSlots = new java.util.ArrayList<>();
+        java.util.List<Integer> originalCounts = new java.util.ArrayList<>();
+        for (Slot slot : this.menu.slots) {
+            ItemStack stack = slot.getItem();
+            if (!stack.isEmpty() && stack.getCount() >= 100 && slot.y >= 0) {
+                maskedSlots.add(slot);
+                originalCounts.add(stack.getCount());
+                stack.setCount(1);
+            }
+        }
+        try {
+            super.render(guiGraphics, mouseX, mouseY, partialTick);
+        } finally {
+            for (int i = 0; i < maskedSlots.size(); i++) {
+                maskedSlots.get(i).getItem().setCount(originalCounts.get(i));
+            }
+        }
+        renderLargeStackOverlays(guiGraphics);
+    }
+
     private void renderLargeStackOverlays(GuiGraphics guiGraphics) {
         for (Slot slot : this.menu.slots) {
             ItemStack stack = slot.getItem();
             if (stack.isEmpty()) {
                 continue;
             }
-            if (slot instanceof SlotItemHandler handlerSlot && handlerSlot.getItemHandler() instanceof IItemHandlerSize) {
+            if (stack.getCount() >= 100) {
                 if (stack.getCount() != 1) {
                     renderLargeStackItemOverlay(guiGraphics, stack, this.leftPos + slot.x, this.topPos + slot.y);
                 }
@@ -512,7 +545,7 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
 
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(xPosition, yPosition, 200.0f);
-        guiGraphics.pose().scale(0.5f, 0.5f, 0.5f);
+        guiGraphics.pose().scale(0.5f, 0.5f, 1.0f);
         int textWidth = this.font.width(str);
         guiGraphics.drawString(this.font, str, (31 - textWidth), 23, 0xFFFFFF, true);
         guiGraphics.pose().popPose();

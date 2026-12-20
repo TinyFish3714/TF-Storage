@@ -27,6 +27,7 @@ import tf.storage.platform.forge.inventory.slot.ArmorSlot;
 import tf.storage.platform.forge.inventory.slot.CardSlot;
 import tf.storage.platform.forge.inventory.slot.GenericSlot;
 import tf.storage.platform.forge.inventory.slot.ResultSlot;
+import tf.storage.platform.forge.inventory.slot.StorageSlot;
 import tf.storage.platform.forge.item.TFBagItem;
 
 /**
@@ -79,10 +80,14 @@ public class BagMenu extends BaseMenu {
     }
 
     private static ItemStack readBagStack(Inventory playerInventory, FriendlyByteBuf buf) {
-        ItemStack stack = buf.readItem();
+        // 服务端只发 UUID；用它在客户端本地背包 / Curios 里定位背包，避免把
+        // 整个背包（连同所有存储卡内容）塞进开界面包，超过 Forge 的 32600 字节限制。
+        UUID uuid = buf.readUUID();
+        ItemStack stack = TFBagItem.findBagByUUID(playerInventory.player, uuid);
         if (!stack.isEmpty() && stack.getItem() instanceof TFBagItem) {
             return stack;
         }
+
         ItemStack fromInv = TFBagItem.getOpenableBag(playerInventory.player);
         if (!fromInv.isEmpty()) {
             return fromInv;
@@ -110,7 +115,7 @@ public class BagMenu extends BaseMenu {
         // Main 3x9 grid (27 slots)
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 9; j++) {
-                this.addSlot(new GenericSlot(this.inventory, i * 9 + j, xOff + j * 18, yOff - 2 + i * 18));
+                this.addSlot(new StorageSlot(this.inventory, i * 9 + j, xOff + j * 18, yOff - 2 + i * 18, this.player));
             }
         }
 
@@ -120,14 +125,14 @@ public class BagMenu extends BaseMenu {
             yOff = 102;
 
             for (int i = 0; i < 7; i++) {
-                this.addSlot(new GenericSlot(this.inventory, 27 + i * 2, xOffXtra, yOff - 7 + i * 18));
-                this.addSlot(new GenericSlot(this.inventory, 28 + i * 2, xOffXtra + 18, yOff - 7 + i * 18));
+                this.addSlot(new StorageSlot(this.inventory, 27 + i * 2, xOffXtra, yOff - 7 + i * 18, this.player));
+                this.addSlot(new StorageSlot(this.inventory, 28 + i * 2, xOffXtra + 18, yOff - 7 + i * 18, this.player));
             }
 
             xOffXtra = 214;
             for (int i = 0; i < 7; i++) {
-                this.addSlot(new GenericSlot(this.inventory, 41 + i * 2, xOffXtra, yOff - 7 + i * 18));
-                this.addSlot(new GenericSlot(this.inventory, 42 + i * 2, xOffXtra + 18, yOff - 7 + i * 18));
+                this.addSlot(new StorageSlot(this.inventory, 41 + i * 2, xOffXtra, yOff - 7 + i * 18, this.player));
+                this.addSlot(new StorageSlot(this.inventory, 42 + i * 2, xOffXtra + 18, yOff - 7 + i * 18, this.player));
             }
         }
 
@@ -141,7 +146,7 @@ public class BagMenu extends BaseMenu {
         this.addMergeSlotRangePlayerToExt(this.slots.size(), memoryCardSlots);
 
         for (int i = 0; i < memoryCardSlots; i++) {
-            this.addSlot(new CardSlot(memoryCardInv, i, memCardPosX + i * 18, memCardPosY));
+            this.addSlot(new CardSlot(memoryCardInv, i, memCardPosX + i * 18, memCardPosY, this.player));
         }
     }
 
@@ -167,7 +172,7 @@ public class BagMenu extends BaseMenu {
         this.playerArmorSlots = new MergeSlotRange(playerArmorStart, 4);
 
         // Offhand
-        this.addOffhandSlot(posX + 4 * 18, 69);
+        this.addOffhandSlot(posX + 70, 69);
 
         // Crafting grid
         posX += 90;
@@ -186,7 +191,8 @@ public class BagMenu extends BaseMenu {
     public void slotsChanged(Container container) {
         super.slotsChanged(container);
 
-        if (container == this.craftMatrix && !this.player.level().isClientSide) {
+        if (!this.player.level().isClientSide
+                && (container == this.craftMatrix || container == this.player.getInventory())) {
             updateCraftingResult();
         }
     }
@@ -206,7 +212,16 @@ public class BagMenu extends BaseMenu {
         }
 
         Level level = serverPlayer.level();
-        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, this.craftMatrix, level);
+        java.util.Optional<net.minecraft.world.item.crafting.CraftingRecipe> recipe =
+                level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, this.craftMatrix, level);
+        if (tf.storage.platform.forge.compat.PolymorphCompat.isLoaded()) {
+            java.util.Optional<net.minecraft.world.item.crafting.CraftingRecipe> polymorphRecipe =
+                    tf.storage.platform.forge.compat.PolymorphCompat.findPlayerRecipe(
+                            this, serverPlayer, this.craftMatrix, level);
+            if (polymorphRecipe.isPresent()) {
+                recipe = polymorphRecipe;
+            }
+        }
 
         ItemStack result = ItemStack.EMPTY;
         if (recipe.isPresent()) {
@@ -214,7 +229,19 @@ public class BagMenu extends BaseMenu {
         }
 
         this.craftResult.setItem(0, result);
+        this.syncSlotToClient(this.getCraftingSlotStart() - 1);
         this.broadcastChanges();
+    }
+
+    /** Explicitly sync result + 3x3 grid to client (works even inside suppressed click packets). */
+    public void syncCraftingSlots() {
+        if (this.player instanceof net.minecraft.server.level.ServerPlayer) {
+            int start = this.getCraftingSlotStart();
+            this.syncSlotToClient(start - 1);
+            for (int i = 0; i < 9; i++) {
+                this.syncSlotToClient(start + i);
+            }
+        }
     }
 
     public int getCraftingSlotStart() {

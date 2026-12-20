@@ -5,6 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.items.IItemHandler;
 import tf.storage.platform.forge.item.TFBagItem;
+import tf.storage.platform.forge.item.TFUnitItem;
 import tf.storage.core.util.StackHelper;
 import tf.storage.core.util.NBTHelper;
 import tf.storage.core.util.CardHelper;
@@ -20,6 +21,7 @@ import tf.storage.platform.forge.compat.CuriosCompat;
 public class ModularHandler extends ItemHandler {
     protected ItemStack modularItemStack = ItemStack.EMPTY;
     protected ItemHandler memoryCardInventory;
+    protected final Player player;
 
     public int cachedSelectedIndex = -1;
 
@@ -30,8 +32,9 @@ public class ModularHandler extends ItemHandler {
 
     public ModularHandler(ItemStack containerStack, Player player, int mainInvSize,
                           boolean allowCustomStackSizes, int memoryCardInvSize) {
-        super(containerStack, mainInvSize, 64, allowCustomStackSizes, "Items", player);
+        super(containerStack, mainInvSize, 64, allowCustomStackSizes, "Items", player, true);
 
+        this.player = player;
         this.modularItemStack = containerStack;
         this.containerUUID = NBTHelper.getUUIDFromItemStack(containerStack, "UUID", true);
         
@@ -126,8 +129,33 @@ public class ModularHandler extends ItemHandler {
 
     @Override
     protected void writeToContainerItemStack() {
+        sanitizeStorageItems();
         super.writeToContainerItemStack();
         this.memoryCardInventory.writeToContainerItemStack();
+    }
+
+    /**
+     * 兜底：第三方模组直接操作 ItemHandler（绕过 Slot#set）把存储卡 / TF 包
+     * 塞进内容区时，在写入所选存储卡的 NBT 之前把它们移出来，交给玩家或掉落。
+     * 否则会把卡写进自己的 NBT（递归膨胀），甚至毁掉整个存储内容。
+     */
+    private void sanitizeStorageItems() {
+        if (this.isRemote || this.player == null || this.player.level().isClientSide) {
+            return;
+        }
+        for (int i = 0; i < this.items.size(); i++) {
+            ItemStack stack = this.items.get(i);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            if (stack.getItem() instanceof TFUnitItem || stack.getItem() instanceof TFBagItem) {
+                this.items.set(i, ItemStack.EMPTY);
+                ItemStack rescued = stack.copy();
+                if (!this.player.getInventory().add(rescued)) {
+                    this.player.drop(rescued, false);
+                }
+            }
+        }
     }
 
     public void writeDataToContainerItemStack() {
@@ -152,6 +180,13 @@ public class ModularHandler extends ItemHandler {
     @Override
     public boolean isItemValidForSlot(int slotNum, ItemStack stack) {
         if (stack.isEmpty()) {
+            return false;
+        }
+
+        // 存储卡 / TF 包只能待在各自的专用槽位里。放普通物品栏里会导致：
+        // 1) 整理模组把卡塞进背包内容区，卡里再套一个自己，NBT 膨胀/数据损坏；
+        // 2) 自动拾取把所有模式误把地上的 TF 单元/包收进内容区。
+        if (stack.getItem() instanceof TFUnitItem || stack.getItem() instanceof TFBagItem) {
             return false;
         }
 

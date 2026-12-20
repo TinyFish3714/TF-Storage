@@ -1,16 +1,20 @@
 package tf.storage.platform.forge.inventory.slot;
 
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import tf.storage.core.inventory.IItemHandlerSelective;
 import tf.storage.platform.forge.item.TFUnitItem;
+import tf.storage.platform.forge.storage.CellStorageData;
 
 /**
  * A slot specifically for memory cards (TFUnit items).
  * This class simplifies slot logic, specifically handling memory card related validation and restrictions.
  */
-public class CardSlot extends GenericSlot {
-    
+public class CardSlot extends GenericSlot implements ISortingExcluded {
+
+    private final Player owner;
+
     /**
      * Constructor, creates a memory card specific slot.
      *
@@ -20,7 +24,52 @@ public class CardSlot extends GenericSlot {
      * @param posY The slot Y coordinate
      */
     public CardSlot(IItemHandler inventory, int slot, int posX, int posY) {
+        this(inventory, slot, posX, posY, null);
+    }
+
+    public CardSlot(IItemHandler inventory, int slot, int posX, int posY, Player owner) {
         super(inventory, slot, posX, posY);
+        this.owner = owner;
+    }
+
+    /**
+     * 整理模组可能直接调用 Slot#set 绕过 mayPlace：这里兜底保证卡槽里只会出现
+     * TF 单元。被拒收的物品退回玩家背包（或掉在脚下）；多出来的堆叠也退回。
+     */
+    @Override
+    public void set(ItemStack stack) {
+        if (owner != null && !owner.level().isClientSide && !stack.isEmpty()) {
+            if (!(stack.getItem() instanceof TFUnitItem)) {
+                rescue(stack.copy());
+                super.set(ItemStack.EMPTY);
+                return;
+            }
+            if (stack.getCount() > getMaxStackSize(stack)) {
+                ItemStack extra = stack.copy();
+                extra.setCount(stack.getCount() - getMaxStackSize(stack));
+                if (extra.getTag() != null) {
+                    extra.getTag().remove(CellStorageData.TAG_ID);
+                }
+                CellStorageData.ensureId(extra);
+                ItemStack one = stack.copy();
+                one.setCount(getMaxStackSize(stack));
+                CellStorageData.ensureId(one);
+                super.set(one);
+                rescue(extra);
+                return;
+            }
+            CellStorageData.ensureId(stack);
+        }
+        super.set(stack);
+    }
+
+    private void rescue(ItemStack stack) {
+        if (owner == null || owner.isRemoved() || owner.isDeadOrDying()) {
+            return;
+        }
+        if (!owner.getInventory().add(stack)) {
+            owner.drop(stack, false);
+        }
     }
 
     /**

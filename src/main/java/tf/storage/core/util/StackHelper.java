@@ -547,19 +547,32 @@ public class StackHelper
 
             int currentSlot = range.first;
             currentSlot = fillSortedItems(inv, blocks, countMap, currentSlot, lastSlot);
-            fillSortedItems(inv, items, countMap, currentSlot, lastSlot);
+            if (currentSlot < 0) {
+                restoreBackup(inv, backupSnapshot);
+                TFStorageMod.LOGGER.warn("StackHelper: 排序容量不足，已回滚（不会丢弃任何物品）");
+                return;
+            }
+            if (fillSortedItems(inv, items, countMap, currentSlot, lastSlot) < 0) {
+                restoreBackup(inv, backupSnapshot);
+                TFStorageMod.LOGGER.warn("StackHelper: 排序容量不足，已回滚（不会丢弃任何物品）");
+            }
         }
         catch (Exception e)
         {
             TFStorageMod.LOGGER.error("库存排序时发生严重错误！正在恢复备份...", e);
-            
-            for (int i = 0; i < inv.getSlots(); i++)
-            {
-                inv.setStackInSlot(i, backupSnapshot.get(i));
-            }
+            restoreBackup(inv, backupSnapshot);
         }
     }
 
+    private static void restoreBackup(IItemHandlerModifiable inv, List<ItemStack> backupSnapshot)
+    {
+        for (int i = 0; i < inv.getSlots(); i++)
+        {
+            inv.setStackInSlot(i, backupSnapshot.get(i));
+        }
+    }
+
+    /** @return 下一个写入槽位；容量不足时返回 -1。 */
     private static int fillSortedItems(IItemHandlerModifiable inv, List<ItemType> types, java.util.Map<ItemType, Integer> countMap, int startSlot, int endSlot)
     {
         int currentSlot = startSlot;
@@ -568,25 +581,23 @@ public class StackHelper
         {
             int totalCount = countMap.get(type);
             ItemStack template = type.getStack();
-            
-            int itemMaxStack = template.getMaxStackSize();
-            int effectiveStackLimit;
-            if (inv instanceof IItemHandlerSize sizeHandler) {
-                effectiveStackLimit = sizeHandler.getItemStackLimit(currentSlot, template);
-            } else {
-                effectiveStackLimit = Math.min(itemMaxStack, inv.getSlotLimit(currentSlot));
-            }
 
             while (totalCount > 0)
             {
                 if (currentSlot > endSlot)
                 {
-                    TFStorageMod.LOGGER.warn("StackHelper: 排序溢出！丢失了 " + totalCount + " 个 " + template.getHoverName().getString());
-                    break;
+                    return -1;
                 }
 
-                int currentSlotLimit = inv.getSlotLimit(currentSlot);
-                int toAdd = Math.min(totalCount, Math.min(effectiveStackLimit, currentSlotLimit));
+                int effectiveStackLimit = inv instanceof IItemHandlerSize sizeHandler
+                        ? sizeHandler.getItemStackLimit(currentSlot, template)
+                        : Math.min(template.getMaxStackSize(), inv.getSlotLimit(currentSlot));
+                int toAdd = Math.min(totalCount, Math.min(effectiveStackLimit, inv.getSlotLimit(currentSlot)));
+
+                if (toAdd <= 0) {
+                    currentSlot++;
+                    continue;
+                }
 
                 ItemStack newStack = template.copy();
                 newStack.setCount(toAdd);

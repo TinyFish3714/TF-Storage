@@ -63,6 +63,11 @@ public class TFStorageMod {
         event.enqueueWork(() -> {
             MenuScreens.register(ModRegistry.TF_CHEST_MENU.get(), ChestScreen::new);
             MenuScreens.register(ModRegistry.TF_BAG_MENU.get(), BagScreen::new);
+            MenuScreens.register(ModRegistry.JUNK_STORAGE_MENU.get(), tf.storage.platform.forge.client.screen.JunkStorageScreen::new);
+
+            if (TFStorageConfig.CLIENT.autoBlacklistInventorySort.get()) {
+                tf.storage.platform.forge.compat.InventorySortCompat.blacklistOurScreens();
+            }
             
             LOGGER.info("TF Storage client setup complete");
         });

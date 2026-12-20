@@ -8,6 +8,7 @@ import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.Level;
+import tf.storage.platform.forge.item.TFBagItem;
 import tf.storage.platform.forge.item.TFUnitItem;
 
 public class PreserveNbtRecipe extends ShapedRecipe implements CraftingRecipe {
@@ -26,10 +27,13 @@ public class PreserveNbtRecipe extends ShapedRecipe implements CraftingRecipe {
 
         for (int i = 0; i < container.getContainerSize(); i++) {
             ItemStack stack = container.getItem(i);
-            // 检查输入物品和输出物品是否都是TFUnitItem类型，并且输入物品有NBT数据
-            // 这样可以支持TFUnitItem在不同等级之间升级时继承NBT数据
-            if (!stack.isEmpty() && stack.hasTag() && 
-                stack.getItem() instanceof TFUnitItem && result.getItem() instanceof TFUnitItem) {
+            // 升级配方要保留输入容器的 NBT：
+            //  - TFUnit -> TFUnit（存储卡升级，带 TFStorageId/摘要）
+            //  - TFBag  -> TFBag（背包升级，带 UUID/MemoryCards/TFBag 设置）
+            // 之前只处理了 TFUnit，导致 TF Bag (Large) 一升级就丢掉卡槽和设置。
+            boolean sameUnit = stack.getItem() instanceof TFUnitItem && result.getItem() instanceof TFUnitItem;
+            boolean sameBag = stack.getItem() instanceof TFBagItem && result.getItem() instanceof TFBagItem;
+            if (!stack.isEmpty() && stack.hasTag() && (sameUnit || sameBag)) {
                 result.setTag(stack.getTag().copy());
                 break;
             }

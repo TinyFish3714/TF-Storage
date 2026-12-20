@@ -95,7 +95,7 @@ public abstract class BaseMenu extends AbstractContainerMenu {
         }
     }
     
-    protected void markAllSlotsDirty() {
+    public void markAllSlotsDirty() {
         this.dirtySlots.set(0, this.slots.size());
         this.hasDirtySlots = true;
         this.forceCustomSlotsSync = true;
@@ -235,72 +235,120 @@ public abstract class BaseMenu extends AbstractContainerMenu {
         }
         if (slotNum >= 0 && slotNum < this.slots.size() && clickType == ClickType.PICKUP) {
             Slot clickedSlot = this.getSlot(slotNum);
-
-            if (clickedSlot instanceof SlotItemHandler handlerSlot && handlerSlot.getItemHandler() == this.inventory) {
-                ItemStack cursorStack = this.getCarried();
-                ItemStack slotStack = clickedSlot.getItem();
-
-                if (!slotStack.isEmpty() && slotStack.getCount() > slotStack.getMaxStackSize()) {
-                    if (cursorStack.isEmpty()) {
-                        int itemMaxStack = slotStack.getMaxStackSize();
-                        int toTake = Math.min(slotStack.getCount(), itemMaxStack);
-                        if (dragType == 1) {
-                            toTake = Math.min((slotStack.getCount() + 1) / 2, itemMaxStack);
-                        }
-
-                        ItemStack taken = slotStack.copy();
-                        taken.setCount(toTake);
-                        slotStack.shrink(toTake);
-
-                        clickedSlot.set(slotStack.isEmpty() ? ItemStack.EMPTY : slotStack);
-                        this.setCarried(taken);
-                        this.markSlotDirty(slotNum);
-                        syncSlotToClient(slotNum);
-                        syncCursorStackToClient();
-                        return;
-                    } else if (ItemStack.isSameItemSameTags(slotStack, cursorStack)) {
-                        int slotLimit = clickedSlot.getMaxStackSize(cursorStack);
-                        int spaceAvailable = slotLimit - slotStack.getCount();
-
-                        if (spaceAvailable > 0) {
-                            int toMerge = (dragType == 1) ? 1 : Math.min(spaceAvailable, cursorStack.getCount());
-                            cursorStack.shrink(toMerge);
-                            if (cursorStack.isEmpty()) {
-                                this.setCarried(ItemStack.EMPTY);
-                            }
-                            slotStack.grow(toMerge);
-                            clickedSlot.set(slotStack);
-                            this.markSlotDirty(slotNum);
-                            syncSlotToClient(slotNum);
-                            syncCursorStackToClient();
-                        }
-                        return;
-                    } else {
-                        return;
+            if (clickedSlot instanceof ResultSlot && dragType == 0 && this.getCarried().isEmpty()
+                    && clickedSlot.hasItem() && clickedSlot.mayPickup(player)) {
+                ItemStack resultStack = clickedSlot.remove(clickedSlot.getItem().getCount());
+                if (!resultStack.isEmpty()) {
+                    this.setCarried(resultStack);
+                    clickedSlot.onTake(player, resultStack);
+                    this.markSlotDirty(slotNum);
+                    this.syncSlotToClient(slotNum);
+                    if (player.containerMenu instanceof BagMenu bagMenu) {
+                        bagMenu.syncCraftingSlots();
                     }
-                } else if (!cursorStack.isEmpty() && !slotStack.isEmpty() && ItemStack.isSameItemSameTags(slotStack, cursorStack)) {
-                    int slotLimit = clickedSlot.getMaxStackSize(cursorStack);
-                    if (slotLimit > cursorStack.getMaxStackSize()) {
-                        int spaceAvailable = slotLimit - slotStack.getCount();
-                        if (spaceAvailable > 0) {
-                            int toMerge = (dragType == 1) ? 1 : Math.min(spaceAvailable, cursorStack.getCount());
-                            cursorStack.shrink(toMerge);
-                            if (cursorStack.isEmpty()) {
-                                this.setCarried(ItemStack.EMPTY);
-                            }
-                            slotStack.grow(toMerge);
-                            clickedSlot.set(slotStack);
-                            this.markSlotDirty(slotNum);
-                            syncSlotToClient(slotNum);
-                            syncCursorStackToClient();
-                            return;
-                        }
-                    }
+                    this.syncCursorStackToClient();
                 }
+                return;
+            }
+            boolean isStorageSlot = clickedSlot instanceof SlotItemHandler handlerSlot
+                    && handlerSlot.getItemHandler() == this.inventory;
+            boolean isPlayerSlot = (slotNum >= this.playerMainSlots.first
+                    && slotNum < this.playerMainSlotsIncHotbar.lastExc)
+                    || (this.playerOffhandSlots.lastExc > this.playerOffhandSlots.first
+                    && slotNum >= this.playerOffhandSlots.first
+                    && slotNum < this.playerOffhandSlots.lastExc);
+            if (isStorageSlot || isPlayerSlot) {
+                handleStorageOrPlayerPickup(slotNum, dragType, player, clickedSlot);
+                return;
             }
         }
-
         super.clicked(slotNum, dragType, clickType, player);
+    }
+
+    private void handleStorageOrPlayerPickup(int slotNum, int dragType, Player player, Slot clickedSlot) {
+        ItemStack cursor = this.getCarried();
+        ItemStack slotStack = clickedSlot.getItem();
+        boolean rightClick = dragType == 1;
+
+        if (cursor.isEmpty()) {
+            if (slotStack.isEmpty() || !clickedSlot.mayPickup(player)) {
+                return;
+            }
+            int take = rightClick ? (slotStack.getCount() + 1) / 2 : slotStack.getCount();
+            if (take <= 0) {
+                return;
+            }
+            ItemStack taken = slotStack.copy();
+            taken.setCount(take);
+            ItemStack remaining = slotStack.copy();
+            remaining.shrink(take);
+            clickedSlot.set(remaining.isEmpty() ? ItemStack.EMPTY : remaining);
+            this.setCarried(taken);
+            this.markSlotDirty(slotNum);
+            this.syncSlotToClient(slotNum);
+            this.syncCursorStackToClient();
+            return;
+        }
+
+        if (slotStack.isEmpty()) {
+            if (!clickedSlot.mayPlace(cursor)) {
+                return;
+            }
+            int limit = clickedSlot.getMaxStackSize(cursor);
+            if (limit <= 0) {
+                return;
+            }
+            int amount = rightClick ? 1 : Math.min(limit, cursor.getCount());
+            if (amount <= 0) {
+                return;
+            }
+            ItemStack placed = cursor.copy();
+            placed.setCount(amount);
+            clickedSlot.set(placed);
+            cursor.shrink(amount);
+            this.setCarried(cursor.isEmpty() ? ItemStack.EMPTY : cursor);
+            this.markSlotDirty(slotNum);
+            this.syncSlotToClient(slotNum);
+            this.syncCursorStackToClient();
+            return;
+        }
+
+        if (ItemStack.isSameItemSameTags(slotStack, cursor)) {
+            if (!clickedSlot.mayPlace(cursor)) {
+                return;
+            }
+            int limit = clickedSlot.getMaxStackSize(cursor);
+            int space = limit - slotStack.getCount();
+            if (space <= 0) {
+                return;
+            }
+            int amount = rightClick ? 1 : Math.min(space, cursor.getCount());
+            if (amount <= 0) {
+                return;
+            }
+            slotStack.grow(amount);
+            clickedSlot.set(slotStack);
+            cursor.shrink(amount);
+            this.setCarried(cursor.isEmpty() ? ItemStack.EMPTY : cursor);
+            this.markSlotDirty(slotNum);
+            this.syncSlotToClient(slotNum);
+            this.syncCursorStackToClient();
+            return;
+        }
+
+        if (!clickedSlot.mayPickup(player) || !clickedSlot.mayPlace(cursor)) {
+            return;
+        }
+        int slotLimitForCursor = clickedSlot.getMaxStackSize(cursor);
+        if (cursor.getCount() > slotLimitForCursor) {
+            return;
+        }
+        ItemStack placed = cursor.copy();
+        this.setCarried(slotStack.copy());
+        clickedSlot.set(placed);
+        this.markSlotDirty(slotNum);
+        this.syncSlotToClient(slotNum);
+        this.syncCursorStackToClient();
     }
 
     private void handleMiddleClick(int slotNum, Player player) {
@@ -405,6 +453,7 @@ public abstract class BaseMenu extends AbstractContainerMenu {
                     break;
                 }
 
+                slot.set(ItemStack.EMPTY);
                 slot.onTake(player, resultStack);
                 craftedAny = true;
             }

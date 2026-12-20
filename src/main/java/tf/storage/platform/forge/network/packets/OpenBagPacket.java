@@ -1,5 +1,6 @@
 package tf.storage.platform.forge.network.packets;
 
+import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,16 +42,16 @@ public class OpenBagPacket {
             
             if (!bagStack.isEmpty()) {
                 // Ensure UUID exists
-                NBTHelper.getUUIDFromItemStack(bagStack, "UUID", true);
+                UUID uuid = NBTHelper.getUUIDFromItemStack(bagStack, "UUID", true);
                 
                 // Sync container changes
                 if (player.containerMenu != null) {
                     player.containerMenu.broadcastChanges();
                 }
                 
-                // Open bag menu
+                // 只传 UUID：背包的完整 NBT 很容易超过 openScreen 额外数据的 32600 字节上限
                 NetworkHooks.openScreen(player, new BagMenuProvider(bagStack), buf -> {
-                    buf.writeItem(bagStack);
+                    buf.writeUUID(uuid);
                 });
                 
                 TFStorageMod.LOGGER.debug("OpenBagPacket: Opening bag GUI for player {}", player.getName().getString());
