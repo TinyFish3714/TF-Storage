@@ -2,7 +2,7 @@
 
 ![License](https://img.shields.io/badge/License-LGPLv3-blue.svg)
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20%7C%201.21.1-green.svg)
-![Version](https://img.shields.io/badge/Version-0.2.0--beta-blue.svg)
+![Version](https://img.shields.io/badge/Version-0.2.1--beta-blue.svg)
 
 > **⚠️ Notice / 声明**
 >
@@ -20,8 +20,8 @@
 
 | Minecraft | Loader / 加载器 | Version / 版本 | Branch / 分支 | Status / 状态 |
 |-----------|-----------------|----------------|---------------|---------------|
-| 1.20.1 | Forge 47.x | `0.2.0-beta` | [`1.20.1`](https://github.com/TinyFish3714/TF-Storage/tree/1.20.1) | 🟢 Active |
-| 1.21.1 | NeoForge 21.1.x | `0.2.0-beta` | [`1.21.1`](https://github.com/TinyFish3714/TF-Storage/tree/1.21.1) | 🟢 Active |
+| 1.20.1 | Forge 47.x | `0.2.1-beta` | [`1.20.1`](https://github.com/TinyFish3714/TF-Storage/tree/1.20.1) | 🟢 Active |
+| 1.21.1 | NeoForge 21.1.x | `0.2.1-beta` | [`1.21.1`](https://github.com/TinyFish3714/TF-Storage/tree/1.21.1) | 🟢 Active |
 | 1.12.2 | Forge | Legacy | [`1.12.2`](https://github.com/TinyFish3714/TF-Storage/tree/1.12.2) | 🔴 Legacy |
 
 ---
@@ -59,7 +59,7 @@
 * **JEI**: One-click recipe transfer into the TF Bag's 3×3 crafting grid. / 配方一键填入 TF 背包 3×3 合成栏。
 * **Curios**: Equip TF Bags directly in Curios slots. / TF 背包可直接装备到饰品栏。
 * **Polymorph**: Multi-recipe selection button in the TF Bag's 3×3 crafting grid. / TF 背包 3×3 合成支持多配方切换。
-* **Inventory Sort / Inventory Profiles Next (IPN)**: Excludes TF card slots, armor slots, and crafting output from auto-sorting. / 自动整理时排除 TF 卡槽、盔甲槽和合成结果槽。
+* **Inventory Sort / Inventory Profiles Next (IPN)**: In TF Storage screens, IPN's sorting/move buttons are hidden by default (`hideIpnButtons = true` in the client config) because TF Storage already has its own quick-action buttons and IPN's buttons hurt the layout; IPN's top-left settings/profile buttons and keyboard shortcuts are untouched. When sorting via shortcuts, TF storage content, card slots, armor slots, and crafting output are excluded. / TF 存储界面默认隐藏 IPN 的排序/移动按钮（客户端配置 `hideIpnButtons = true`），模组自带的快捷操作按钮已足够，IPN 按钮会影响美观和布局；IPN 左上角的设置/配置按钮和快捷键不受影响。通过快捷键整理时，TF 存储内容、卡槽、盔甲槽和合成结果槽会被排除。
 
 ---
 
