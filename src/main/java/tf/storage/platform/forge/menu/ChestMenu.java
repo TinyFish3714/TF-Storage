@@ -39,6 +39,9 @@ public class ChestMenu extends BaseMenu {
         // 绕过自定义同步。卡槽在 addCustomInventorySlots 里单独加入。
         super(ModRegistry.TF_CHEST_MENU.get(), containerId, playerInventory.player, blockEntity.getItemHandler());
         this.blockEntity = blockEntity;
+        if (!playerInventory.player.level().isClientSide) {
+            blockEntity.sanitizeMemoryCards();
+        }
         this.access = ContainerLevelAccess.create(blockEntity.getLevel(), blockEntity.getBlockPos());
         this.data = new SimpleContainerData(2);
         this.syncedTier = -1;

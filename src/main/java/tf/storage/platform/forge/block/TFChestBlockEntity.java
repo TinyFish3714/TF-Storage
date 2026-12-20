@@ -1,5 +1,6 @@
 package tf.storage.platform.forge.block;
 
+import tf.storage.platform.forge.storage.CellStorageData;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -209,6 +210,15 @@ public class TFChestBlockEntity extends BlockEntity implements Nameable, MenuPro
         return !getSelectedMemoryCard().isEmpty();
     }
     
+    public void sanitizeMemoryCards() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        CellStorageData.sanitizeCardHandler(memoryCardHandler, selectedMemoryCard,
+                stack -> tf.storage.core.util.EntityHelper.dropItemStacksInWorld(level, worldPosition, stack, false));
+        updateItemHandler();
+    }
+
     public void setSelectedMemoryCard(int index) {
         this.selectedMemoryCard = Math.max(0, Math.min(index, MAX_MEMORY_CARDS - 1));
         updateItemHandler();

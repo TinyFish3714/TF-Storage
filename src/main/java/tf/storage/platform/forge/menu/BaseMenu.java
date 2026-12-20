@@ -1,5 +1,6 @@
 package tf.storage.platform.forge.menu;
 
+import tf.storage.platform.forge.storage.CellStorageData;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
@@ -126,6 +127,41 @@ public abstract class BaseMenu extends AbstractContainerMenu {
     protected void addOffhandSlot(int posX, int posY) {
         this.playerOffhandSlots = new MergeSlotRange(this.slots.size(), 1);
         this.addSlot(new GenericSlot(this.playerInv, 40, posX, posY));
+    }
+
+    /** Menu slot index of the first player hotbar slot, or -1. */
+    public int getPlayerHotbarFirstMenuSlot() {
+        return this.playerHotbarSlots.first;
+    }
+
+    /** X coordinate (relative to leftPos) of the first hotbar slot. */
+    public int getPlayerHotbarSlotX() {
+        if (this.playerHotbarSlots.first >= 0 && this.playerHotbarSlots.first < this.slots.size()) {
+            return this.getSlot(this.playerHotbarSlots.first).x;
+        }
+        return 0;
+    }
+
+    /** Y coordinate (relative to topPos) of the first hotbar slot. */
+    public int getPlayerHotbarSlotY() {
+        if (this.playerHotbarSlots.first >= 0 && this.playerHotbarSlots.first < this.slots.size()) {
+            return this.getSlot(this.playerHotbarSlots.first).y;
+        }
+        return 0;
+    }
+
+    /** Maps a menu slot index to the player inventory index (0-35 main/hotbar, 36-39 armor, 40 offhand), or -1 if not a player slot. */
+    public int getPlayerInventoryIndexForMenuSlot(int menuSlot) {
+        if (menuSlot < 0 || menuSlot >= this.slots.size()) {
+            return -1;
+        }
+        if (this.playerMainSlotsIncHotbar.contains(menuSlot) || this.playerOffhandSlots.contains(menuSlot)) {
+            return this.getSlot(menuSlot).getSlotIndex();
+        }
+        if (this.playerArmorSlots.contains(menuSlot)) {
+            return 36 + this.getSlot(menuSlot).getSlotIndex();
+        }
+        return -1;
     }
 
     public Player getPlayer() {
@@ -357,16 +393,19 @@ public abstract class BaseMenu extends AbstractContainerMenu {
         }
 
         Slot slot = this.getSlot(slotNum);
-        if (!(slot instanceof SlotItemHandler handlerSlot) || handlerSlot.getItemHandler() != this.inventory) {
+
+        // Creative clone behavior: works for all slots (player inventory, hotbar, offhand, armor, storage, etc.)
+        if (player.isCreative() && this.getCarried().isEmpty() && slot.hasItem()) {
+            ItemStack stack = slot.getItem().copy();
+            stack.setCount(Math.max(1, slot.getMaxStackSize(stack)));
+            // 克隆 TF 卡 / TF 包时不能复制 UUID 和摘要，否则两只容器会共享同一份存档。
+            CellStorageData.resetStorageIdentity(stack);
+            this.setCarried(stack);
+            syncCursorStackToClient();
             return;
         }
 
-        // Creative clone behavior
-        if (player.isCreative() && this.getCarried().isEmpty() && slot.hasItem()) {
-            ItemStack stack = slot.getItem().copy();
-            stack.setCount(stack.getMaxStackSize());
-            this.setCarried(stack);
-            syncCursorStackToClient();
+        if (!(slot instanceof SlotItemHandler handlerSlot) || handlerSlot.getItemHandler() != this.inventory) {
             return;
         }
 

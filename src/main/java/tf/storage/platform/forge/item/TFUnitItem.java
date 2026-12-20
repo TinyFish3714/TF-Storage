@@ -83,7 +83,24 @@ public class TFUnitItem extends Item {
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         // 服务端尽早给存储卡分配 UUID；内容存档按这个 UUID 索引。
         if (!level.isClientSide && !stack.isEmpty()) {
-            CellStorageData.ensureId(stack);
+            if (stack.getCount() > 1 && entity instanceof Player player) {
+                int extrasCount = stack.getCount() - 1;
+                ItemStack template = stack.copy();
+                template.setCount(1);
+                stack.setCount(1);
+                CellStorageData.ensureId(stack);
+                for (int i = 0; i < extrasCount; i++) {
+                    ItemStack extra = template.copy();
+                    extra.setCount(1);
+                    CellStorageData.resetStorageIdentity(extra);
+                    CellStorageData.ensureId(extra);
+                    if (!player.getInventory().add(extra)) {
+                        player.drop(extra, false);
+                    }
+                }
+            } else {
+                CellStorageData.ensureId(stack);
+            }
         }
     }
 

@@ -47,6 +47,7 @@ public class TFStorageMod {
         event.enqueueWork(() -> {
             // 设置存储卡ID供CardHelper使用
             CardHelper.setMemoryCardId(MOD_ID + ":tfunit_6b");
+            tf.storage.platform.forge.compat.L2BackpackCompat.register();
             LOGGER.info("TF Storage common setup complete");
         });
     }
@@ -56,6 +57,7 @@ public class TFStorageMod {
             if (TFStorageConfig.CLIENT.autoBlacklistInventorySort.get()) {
                 tf.storage.platform.forge.compat.InventorySortCompat.blacklistOurScreens();
             }
+            tf.storage.platform.forge.compat.TrashSlotCompat.registerScreens();
             LOGGER.info("TF Storage client setup complete");
         });
     }
