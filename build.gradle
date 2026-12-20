@@ -1,0 +1,64 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'net.neoforged.moddev' version '1.0.23'
+}
+
+version = mod_version
+group = mod_group_id
+base { archivesName = mod_id }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// ---- NeoForge 依赖仓库 ----
+// net.neoforged.moddev 在 apply 时会把 maven.neoforged.net 注入 repositories。
+// 该域名（CDN77）在中国大陆多数地区连接超时且会反复重试，表现为长时间卡在
+// createMinecraftArtifacts。只在后面追加镜像没有用 —— Gradle 按顺序尝试，轮到
+// 镜像之前就已经卡死了。所以先 clear() 清空，再显式把需要的仓库加回来。
+// 依据：https://www.bilibili.com/opus/1096093911850418210
+repositories.clear()
+repositories {
+    maven { url = uri('../.maven-local') }
+    maven { url = 'https://libraries.minecraft.net/' }
+    maven { url = 'https://neoforged.forgecdn.net/releases' }
+    maven { url = 'https://neoforged.forgecdn.net/mojang-meta' }
+    maven { url = 'https://maven.aliyun.com/repository/public/' }
+    maven { url = 'https://maven.blamejared.com' }
+    mavenCentral()
+}
+
+dependencies {
+    // 可选 JEI 联动：只编译期引用 API，不打包进模组
+    compileOnly "mezz.jei:jei-1.21.1-neoforge-api:${jei_version}"
+}
+
+neoForge {
+    version = "${neo_version}"
+    runs {
+        client { client() }
+        server { server() }
+        data {
+            data()
+            programArguments.addAll '--mod', mod_id, '--all', '--output', file('src/generated/resources/').absolutePath, '--existing', file('src/main/resources/').absolutePath
+        }
+    }
+    mods {
+        "tfstorage" { sourceSet sourceSets.main }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version: minecraft_version, minecraft_version_range: '[1.21.1,1.99)',
+            neo_version: neo_version, neo_version_range: '[21.1,)',
+            loader_version_range: '[4,)',
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license,
+            mod_version: mod_version, mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/neoforge.mods.toml', 'META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}

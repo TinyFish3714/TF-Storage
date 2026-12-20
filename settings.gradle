@@ -1,0 +1,17 @@
+pluginManagement {
+    repositories {
+        // Local pre-seeded repo. maven.minecraftforge.net is unreachable on some networks,
+        // so artifacts needed at configuration time live here.
+        maven { url = uri('../.maven-local') }
+        maven { url = 'https://neoforged.forgecdn.net/releases' }
+        maven { url = 'https://neoforged.forgecdn.net/mojang-meta' }
+        maven { url = 'https://maven.aliyun.com/repository/public/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+// ForgeGradle registers runServer/runClient late; configure-on-demand hides them.
+gradle.startParameter.configureOnDemand = false
+
+rootProject.name = 'tfstorage'

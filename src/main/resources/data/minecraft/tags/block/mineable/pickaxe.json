@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "tfstorage:tf_chest_0",
+    "tfstorage:tf_chest_1",
+    "tfstorage:tf_chest_2",
+    "tfstorage:tf_chest_3",
+    "tfstorage:junk_storage_unit"
+  ]
+}
