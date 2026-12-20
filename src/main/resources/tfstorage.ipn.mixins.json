@@ -4,6 +4,7 @@
   "package": "tf.storage.platform.forge.compat.ipn.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "IpnItemAreaMixin"
+    "IpnItemAreaMixin",
+    "IpnScreenButtonsMixin"
   ]
 }

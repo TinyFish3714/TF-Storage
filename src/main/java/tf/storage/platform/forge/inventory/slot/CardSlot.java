@@ -44,21 +44,20 @@ public class CardSlot extends GenericSlot implements ISortingExcluded {
                 super.set(ItemStack.EMPTY);
                 return;
             }
-            if (stack.getCount() > getMaxStackSize(stack)) {
+            int limit = getMaxStackSize(stack);
+            int count = stack.getCount();
+            ItemStack one = stack.copy();
+            one.setCount(limit);
+            CellStorageData.ensureId(one);
+            super.set(one);
+            for (int i = limit; i < count; i++) {
                 ItemStack extra = stack.copy();
-                extra.setCount(stack.getCount() - getMaxStackSize(stack));
-                if (extra.getTag() != null) {
-                    extra.getTag().remove(CellStorageData.TAG_ID);
-                }
+                extra.setCount(1);
+                CellStorageData.resetStorageIdentity(extra);
                 CellStorageData.ensureId(extra);
-                ItemStack one = stack.copy();
-                one.setCount(getMaxStackSize(stack));
-                CellStorageData.ensureId(one);
-                super.set(one);
                 rescue(extra);
-                return;
             }
-            CellStorageData.ensureId(stack);
+            return;
         }
         super.set(stack);
     }

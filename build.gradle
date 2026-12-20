@@ -137,6 +137,8 @@ dependencies {
         compileOnly project(":curios")
     }
 
+    // IPN annotations (optional): used only for @IPNGuiHint on our screens.
+
     // JEI API (optional). Keep it compileOnly: classes only load when JEI is present.
     compileOnly "mezz.jei:jei-1.20.1-forge-api:${jei_version}"
 

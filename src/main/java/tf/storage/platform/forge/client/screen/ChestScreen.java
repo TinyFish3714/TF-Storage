@@ -1,5 +1,6 @@
 package tf.storage.platform.forge.client.screen;
 
+import tf.storage.platform.forge.compat.TrashSlotAnchorProvider;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.ChatFormatting;
 import java.lang.reflect.Field;
@@ -28,7 +29,7 @@ import tf.storage.platform.forge.network.packets.ActionPacket;
 /**
  * Screen for TF Chest.
  */
-public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
+public class ChestScreen extends AbstractContainerScreen<ChestMenu> implements TrashSlotAnchorProvider {
 
     private static final ResourceLocation TEXTURE_0 = ResourceLocation.parse(TFStorageMod.MOD_ID + ":textures/gui/gui.container.tf_chest.0.png");
     private static final ResourceLocation TEXTURE_1 = ResourceLocation.parse(TFStorageMod.MOD_ID + ":textures/gui/gui.container.tf_chest.1.png");
@@ -551,4 +552,20 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
         guiGraphics.pose().popPose();
     }
 
+
+    @Override
+    public int getTrashSlotDefaultX() {
+        int hotbarRight = this.menu.getPlayerHotbarSlotX() + 9 * 18;
+        return hotbarRight + 8 - this.imageWidth / 2;
+    }
+
+    @Override
+    public int getTrashSlotDefaultY() {
+        return this.menu.getPlayerHotbarSlotY() - this.imageHeight / 2;
+    }
+
+    @Override
+    public String getTrashSlotContainerId() {
+        return "tfstorage_chest_" + this.menu.getChestTier();
+    }
 }

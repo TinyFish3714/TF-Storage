@@ -45,13 +45,13 @@ public class ModRegistry {
     
     // TF单元 (存储卡) - 4种容量等级
     public static final RegistryObject<Item> TF_UNIT_6B = ITEMS.register("tfunit_6b", 
-        () -> new TFUnitItem(TFUnitItem.Tier.TIER_6B, new Item.Properties().stacksTo(64)));
+        () -> new TFUnitItem(TFUnitItem.Tier.TIER_6B, new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> TF_UNIT_8B = ITEMS.register("tfunit_8b", 
-        () -> new TFUnitItem(TFUnitItem.Tier.TIER_8B, new Item.Properties().stacksTo(64)));
+        () -> new TFUnitItem(TFUnitItem.Tier.TIER_8B, new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> TF_UNIT_10B = ITEMS.register("tfunit_10b", 
-        () -> new TFUnitItem(TFUnitItem.Tier.TIER_10B, new Item.Properties().stacksTo(64)));
+        () -> new TFUnitItem(TFUnitItem.Tier.TIER_10B, new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> TF_UNIT_12B = ITEMS.register("tfunit_12b", 
-        () -> new TFUnitItem(TFUnitItem.Tier.TIER_12B, new Item.Properties().stacksTo(64)));
+        () -> new TFUnitItem(TFUnitItem.Tier.TIER_12B, new Item.Properties().stacksTo(1)));
     
     // TF包 - 2种等级
     public static final RegistryObject<Item> TF_BAG = ITEMS.register("tfbag", 

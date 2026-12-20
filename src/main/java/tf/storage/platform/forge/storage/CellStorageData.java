@@ -1,6 +1,11 @@
 package tf.storage.platform.forge.storage;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.NonNullList;
@@ -10,7 +15,10 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.server.ServerLifecycleHooks;
+import tf.storage.platform.forge.item.TFBagItem;
+import tf.storage.platform.forge.item.TFUnitItem;
 import tf.storage.core.util.NBTHelper;
 
 /**
@@ -199,5 +207,79 @@ public class CellStorageData extends SavedData {
     public static long getStoredItemCount(ItemStack cardStack) {
         CompoundTag tag = cardStack == null || cardStack.isEmpty() ? null : cardStack.getTag();
         return tag != null ? tag.getLong(TAG_STORED_ITEMS) : 0L;
+    }
+
+    /** 去掉卡/背包的存储 UUID 与摘要，得到一张全新的空卡（不复制原内容）。 */
+    public static void resetStorageIdentity(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return;
+        }
+        CompoundTag tag = stack.getTag();
+        boolean isBag = stack.getItem() instanceof TFBagItem;
+        if (tag == null || (!tag.contains(TAG_ID) && !tag.contains(TAG_STORED_STACKS) && !tag.contains(TAG_STORED_ITEMS)
+                && !(isBag && (tag.contains("UUID") || tag.contains("MemoryCards") || tag.contains("SelectedMemoryCard"))))) {
+            return;
+        }
+        tag.remove(TAG_ID);
+        tag.remove(TAG_STORED_STACKS);
+        tag.remove(TAG_STORED_ITEMS);
+        if (isBag) {
+            tag.remove("UUID");
+            tag.remove("MemoryCards");
+            tag.remove("SelectedMemoryCard");
+        }
+    }
+
+    /**
+     * 打开容器时清理旧版遗留：把一叠多张卡拆成单张；同一容器内重复 UUID 只保留
+     * 优先槽位（当前选中的卡）的原内容，其余换成新的空 UUID。不会复制物品。
+     */
+    public static void sanitizeCardHandler(IItemHandlerModifiable handler, int preferredSlot, Consumer<ItemStack> extraSink) {
+        if (handler == null) {
+            return;
+        }
+        int slots = handler.getSlots();
+        List<Integer> order = new ArrayList<>(slots);
+        if (preferredSlot >= 0 && preferredSlot < slots) {
+            order.add(preferredSlot);
+        }
+        for (int i = 0; i < slots; i++) {
+            if (i != preferredSlot) {
+                order.add(i);
+            }
+        }
+        Set<UUID> seen = new HashSet<>();
+        for (int slot : order) {
+            ItemStack stack = handler.getStackInSlot(slot);
+            if (stack.isEmpty() || !(stack.getItem() instanceof TFUnitItem)) {
+                continue;
+            }
+            int count = stack.getCount();
+            ItemStack one = stack.copy();
+            one.setCount(1);
+            UUID id = getId(one);
+            if (id != null && !seen.add(id)) {
+                resetStorageIdentity(one);
+                id = null;
+            }
+            if (id == null) {
+                id = ensureId(one);
+                if (id != null) {
+                    seen.add(id);
+                }
+            }
+            for (int k = 1; k < count; k++) {
+                ItemStack extra = stack.copy();
+                extra.setCount(1);
+                resetStorageIdentity(extra);
+                ensureId(extra);
+                if (extraSink != null) {
+                    extraSink.accept(extra);
+                }
+            }
+            if (count != 1 || !ItemStack.matches(stack, one)) {
+                handler.setStackInSlot(slot, one);
+            }
+        }
     }
 }

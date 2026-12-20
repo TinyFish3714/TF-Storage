@@ -62,6 +62,14 @@ public class BagMenu extends BaseMenu {
 
         this.selectedMemoryCard = this.inventoryItemWithMemoryCards.getSelectedMemoryCardIndex();
 
+        if (!playerInventory.player.level().isClientSide) {
+            this.inventoryItemWithMemoryCards.sanitizeMemoryCards(stack -> {
+                if (!this.player.getInventory().add(stack)) {
+                    this.player.drop(stack, false);
+                }
+            });
+            this.selectedMemoryCard = this.inventoryItemWithMemoryCards.getSelectedMemoryCardIndex();
+        }
 
         this.addCustomInventorySlots();
         this.addPlayerInventoryAndExtras(PLAYER_INV_Y);

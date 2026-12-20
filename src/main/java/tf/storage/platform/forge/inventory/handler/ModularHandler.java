@@ -1,5 +1,6 @@
 package tf.storage.platform.forge.inventory.handler;
 
+import tf.storage.platform.forge.storage.CellStorageData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
@@ -201,6 +202,14 @@ public class ModularHandler extends ItemHandler {
 
     public boolean isAccessibleBy(Player entity) {
         return !this.getModularItemStack().isEmpty() && !this.getSelectedMemoryCardStack().isEmpty();
+    }
+
+    public void sanitizeMemoryCards(java.util.function.Consumer<ItemStack> extraSink) {
+        if (this.isRemote || this.player == null || this.player.level().isClientSide) {
+            return;
+        }
+        CellStorageData.sanitizeCardHandler(this.memoryCardInventory, this.getSelectedMemoryCardIndex(), extraSink);
+        this.memoryCardInventory.writeToContainerItemStack();
     }
 
     public void markDirty() {

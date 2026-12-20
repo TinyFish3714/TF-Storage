@@ -15,7 +15,7 @@ import tf.storage.platform.forge.item.TFUnitItem;
  * 卡被放进存储区会造成卡自己包含自己的递归 NBT，进而丢物品甚至打不开界面。
  * 被拦截的物品会退回玩家背包（背包满则掉落在玩家脚下），不会凭空消失。
  */
-public class StorageSlot extends GenericSlot {
+public class StorageSlot extends GenericSlot implements ISortingExcluded {
 
     private final Player owner;
 

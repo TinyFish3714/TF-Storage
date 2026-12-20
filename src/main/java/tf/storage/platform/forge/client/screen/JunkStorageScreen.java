@@ -1,5 +1,6 @@
 package tf.storage.platform.forge.client.screen;
 
+import tf.storage.platform.forge.compat.TrashSlotAnchorProvider;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +29,7 @@ import tf.storage.platform.forge.network.packets.ActionPacket;
 /**
  * Screen for Junk Storage Unit, based on TF Chest GUI (no memory card slots, with scrollbar & quick-action buttons).
  */
-public class JunkStorageScreen extends AbstractContainerScreen<JunkStorageMenu> {
+public class JunkStorageScreen extends AbstractContainerScreen<JunkStorageMenu> implements TrashSlotAnchorProvider {
 
     private static final ResourceLocation TEXTURE = ResourceLocation.parse(
             TFStorageMod.MOD_ID + ":textures/gui/gui.container.tf_chest.2.png");
@@ -355,5 +356,21 @@ public class JunkStorageScreen extends AbstractContainerScreen<JunkStorageMenu> 
                 this.getHoverText().add(Component.translatable(key));
             }
         }
+    }
+
+    @Override
+    public int getTrashSlotDefaultX() {
+        int hotbarRight = this.menu.getPlayerHotbarSlotX() + 9 * 18;
+        return hotbarRight + 8 - this.imageWidth / 2;
+    }
+
+    @Override
+    public int getTrashSlotDefaultY() {
+        return this.menu.getPlayerHotbarSlotY() - this.imageHeight / 2;
+    }
+
+    @Override
+    public String getTrashSlotContainerId() {
+        return "tfstorage_junk";
     }
 }

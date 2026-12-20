@@ -1,5 +1,6 @@
 package tf.storage.platform.forge.client.screen;
 
+import tf.storage.platform.forge.compat.TrashSlotAnchorProvider;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.ChatFormatting;
 import java.util.ArrayList;
@@ -35,7 +36,7 @@ import tf.storage.platform.forge.network.packets.ActionPacket;
 import tf.storage.platform.forge.compat.CuriosCompat;
 import tf.storage.platform.forge.event.GuiEvents;
 
-public class BagScreen extends AbstractContainerScreen<BagMenu> implements ButtonStateCallback {
+public class BagScreen extends AbstractContainerScreen<BagMenu> implements ButtonStateCallback, TrashSlotAnchorProvider {
     public static final int BTN_ID_FIRST_SELECT_MEMORY_CARD = Bag.SELECT_MEMORY_CARD_START;
     public static final int BTN_ID_FIRST_MOVE_ITEMS = Bag.MOVE_ITEMS_START;
     public static final int BTN_ID_FIRST_SORT = Bag.SORT_START;
@@ -535,5 +536,25 @@ public class BagScreen extends AbstractContainerScreen<BagMenu> implements Butto
         int textWidth = this.font.width(str);
         guiGraphics.drawString(this.font, str, (31 - textWidth), 23, 0xFFFFFF, true);
         guiGraphics.pose().popPose();
+    }
+
+    @Override
+    public int getTrashSlotDefaultX() {
+        int hotbarRight = this.menu.getPlayerHotbarSlotX() + 9 * 18;
+        return hotbarRight + 8 - this.imageWidth / 2;
+    }
+
+    @Override
+    public int getTrashSlotDefaultY() {
+        int y = this.menu.getPlayerHotbarSlotY();
+        if (this.menu.getBagTier() == 1) {
+            y += 4;
+        }
+        return y - this.imageHeight / 2;
+    }
+
+    @Override
+    public String getTrashSlotContainerId() {
+        return "tfstorage_bag_" + this.menu.getBagTier();
     }
 }
