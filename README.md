@@ -4,86 +4,85 @@
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1-green.svg)
 ![Version](https://img.shields.io/badge/Version-0.2.0--beta-blue.svg)
 
-> 📥 **下载 / Download**: [Modrinth](https://modrinth.com/mod/tf-storage)
-
 > **⚠️ Notice / 声明**
 >
+> This project is a **derivative work** based on [Ender Utilities](https://github.com/maruohon/enderutilities).
 > 本项目是基于 [Ender Utilities](https://github.com/maruohon/enderutilities) 的派生作品。
-> This project is a derivative work based on Ender Utilities.
 >
-> 原代码版权归 maruohon 及贡献者所有，重构与修改由 **TinyFish3714** 完成。
-> Original code Copyright (C) maruohon and contributors. Refactored and modified by TinyFish3714.
+> Original code is Copyright (C) maruohon and contributors.
+> Refactored and modified by **TinyFish3714**.
+
+> 📥 **Download / 下载**: [Modrinth](https://modrinth.com/mod/tf-storage) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/tf-storage)
 
 ---
 
-## 简介
+## 📖 Introduction / 简介
 
-TF Storage 是一个大容量存储模组，核心是 TF 背包、TF 箱子和可插拔的 TF 存储单元。
+**TF Storage** is a high-capacity storage mod centered around TF Bags, TF Chests, Junk Storage Units, and swappable TF Units.
 
-它不堆砌花哨功能，重点放在几件事：装得多、拿得顺、整理不添乱。箱子容量从 27 格到 144 格，杂物箱能塞 264 格；背包自带 3×3 合成栏，配合 JEI 和 Curios 用起来比较顺手。
+**TF Storage (TF存储)** 是一个大容量存储模组，核心是 TF 背包、TF 箱子、杂物箱和可插拔的 TF 存储单元。
 
-## 0.2.0-beta 更新
+---
 
-**新增：杂物箱（Junk Storage Unit）**
+## ✨ Features / 主要内容
 
-一个专门装杂物的大箱子：22×12，共 264 格；界面显示 7×12，其余靠滚动条。没有 TF 卡槽，放下就能用，整理、移动这些快捷操作都保留。
+* **🎒 TF Bags (TF 背包)**
+  Modular portable storage with swappable TF Units, a built-in **3×3 crafting grid**, auto-pickup (matching/all), and auto-restock.
+  支持可插拔 TF 单元的便携背包，内置 **3×3 合成栏**，支持自动拾取（匹配/全部）和自动补货。
 
-**容量调整**
+* **📦 TF Chests (TF 箱子)**
+  Four capacity tiers: Small (3×9, 27 slots), Normal (6×9, 54 slots), Large (7×12, 84 slots), and Huge (12×12, 144 slots, scrollable).
+  提供四档容量：小（3×9，27 格）、正常（6×9，54 格）、大（7×12，84 格）、超大（12×12，144 格，带滚动条）。
 
-- TF 箱子：小 3×9（27）、正常 6×9（54）、大 7×12（84）、超大 12×12（144）
-- TF 单元：6B / 8B / 10B / 12B 四档
-- 存储槽可以超过 64 堆叠，数量到 100 以上会缩小数字显示，避免挡住物品
+* **🗃️ Junk Storage Unit (杂物箱)** *(New in 0.2.0-beta)*
+  **22×12 (264 slots)** bulk storage block with a 7×12 scrollable view. No TF Unit cards required—place and use directly, with quick-sort and move actions.
+  **22×12 = 264 格**大容量杂物箱，界面显示 7×12 并带滚动条；无需插 TF 卡，放下即用，保留整理与快捷移动操作。
 
-**修正**
+* **🧩 TF Units (TF 存储单元)**
+  Four stack-size tiers: **6B / 8B / 10B / 12B** (max 64 / 256 / 1024 / 4096 items per slot). Counts ≥ 100 render at half scale for readability.
+  提供 **6B / 8B / 10B / 12B** 四档（单格上限 64 / 256 / 1024 / 4096），数量 ≥ 100 时自动缩小字号显示。
 
-- 存储卡数据改存到世界存档 `tfstorage_cells.dat`，卡物品只留 UUID 和摘要，不再因为 NBT 太大打不开
-- 左键、右键、Shift 整理和合成消耗都按原版逻辑处理
-- R 键整理和 IPN 自动整理不会再动 TF 卡槽、盔甲槽和合成结果槽
-- TF 包 3×3 合成栏支持 Polymorph 的多配方切换
-- 兼容 JEI 配方转移和 Curios 饰品栏
+---
 
-## 核心特性
+## 🔗 Compatibility / 兼容与联动
 
-- **TF 背包**：内置 3×3 合成栏，支持 JEI 一键填配方、Curios 饰品栏装备
-- **TF 箱子**：四档容量，支持存储卡扩展和自动拾取/补货
-- **杂物箱**：264 格，专门收杂物，不需要插卡
-- **自动拾取与补货**：可配置匹配/全部模式，保持背包物资
-- **大堆叠支持**：存储槽可超过 64，数量显示不挡图标
+* **JEI**: One-click recipe transfer into the TF Bag's 3×3 crafting grid. / 配方一键填入 TF 背包 3×3 合成栏。
+* **Curios**: Equip TF Bags directly in Curios slots. / TF 背包可直接装备到饰品栏。
+* **Polymorph**: Multi-recipe selection button in the TF Bag's 3×3 crafting grid. / TF 背包 3×3 合成支持多配方切换。
+* **Inventory Sort / Inventory Profiles Next (IPN)**: Excludes TF card slots, armor slots, and crafting output from auto-sorting. / 自动整理时排除 TF 卡槽、盔甲槽和合成结果槽。
 
-## 兼容
+---
 
-- **JEI**：配方一键转移到 TF 包 3×3 合成栏
-- **Curios**：TF 包装备到饰品栏
-- **Polymorph**：TF 包合成多配方切换
-- **Inventory Sort / IPN**：整理时排除 TF 卡槽、盔甲槽和合成结果槽
+## 💾 Storage Format / 存储方式
 
-## 存储方式
+Contents of TF Bags, TF Chests, Junk Storage Units, and TF Units are stored in the world save (`<world>/data/tfstorage_cells.dat`) indexed by UUID rather than in item NBT, preventing NBT bloat and lag.
 
-TF 背包、TF 箱子、杂物箱和 TF 单元的内容都存在世界存档里，不写进物品 NBT：
+TF 背包、TF 箱子、杂物箱和 TF 单元的物品保存在世界存档 `<world>/data/tfstorage_cells.dat` 中（按 UUID 索引），物品本身仅保留 UUID 和摘要，避免 NBT 膨胀导致卡顿或打不开界面。
 
-- 每个存储容器有一个 UUID
-- 物品列表在 `<world>/data/tfstorage_cells.dat`
-- 物品本身只保留 UUID 和小摘要
-- 客户端不直接读存档，界面按槽位同步
+> **Note**: Old saves that stored `Items` directly inside card NBT are not auto-migrated. Take items out with an older version first or start a new world.
+> **注意**：旧版本直接存放在卡 NBT 里的 `Items` 数据不会自动迁移，升级前请先取出物品或开新存档。
 
-旧版本存放在卡 NBT 里的 `Items` 不会自动迁移。升级前请先取出物品，或者开新世界。
+---
 
-## 构建
+## 🛠️ Building / 构建
 
-需要 Minecraft 1.20.1、Forge 47.x、Java 17。
+* Minecraft 1.20.1 / Forge 47.x / Java 17
 
 ```bash
 ./gradlew build
 ```
 
-成品在 `build/libs/`。JEI 只在编译时使用，不会打包进 jar。
+Output jar is in `build/libs/`. / 成品在 `build/libs/`。
 
-## License
+---
 
-LGPLv3，完整文本见 `LICENSE.txt`。
+## 📄 License / 许可协议
 
-## Credits
+Licensed under **LGPLv3**. See `LICENSE.txt` for full text.
+本项目遵循 **LGPLv3** 开源协议，完整文本见 `LICENSE.txt`。
 
-- Original Author: [maruohon](https://github.com/maruohon)（Ender Utilities）
-- TF Storage: [TinyFish3714](https://github.com/TinyFish3714)
-- 以及 Ender Utilities 的所有贡献者
+## 👥 Credits / 致谢
+
+* **Original Author**: [maruohon](https://github.com/maruohon) (Ender Utilities)
+* **TF Storage**: [TinyFish3714](https://github.com/TinyFish3714)
+* All contributors to Ender Utilities.
